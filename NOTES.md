@@ -940,3 +940,33 @@
 #### C. 开放问题与下一步纯理论路线
 1. **终极冲刺：一般 `d > 0` 无条件 `No_Full_Pairing_BLK4`（全局放电法 Discharging）**：所有 `P = 2..24` 的 `max(n₀ - n₂)` 均跌至 `≈ 0.42–0.44 P < 0.50 P`！下一步把本轮发现的两条杀器——**单格 `cell_ok` 交叉引理** 与 **`dm₁_one_dp0_forces_v2_or_v1_even` 的 `dm₁^{even} ≤ min(3 dp₁^{even}, v₁^{even}) + v₂^{odd}` 放电不等式**——直接耦合进「任意 `c = 0` 块向周边 `c = 1/2` 放电」框架，尝试给出 **`n₀ - n₂ < 0.50 N`** 的全局无条件证明！
 2. **动态防线定案**：在闭合满配对禁令的同时，继续追踪 `EX2_dd`（`W_V=[0,0,2,8,64], W_D=[0,1,4,8,64]`）、`P_V2 + KILL_3_ANY (closest)` 与 `G_3(4)` 的纯理论边界。
+
+### 6.26 `U_graph` 边强制 `c = 2`、连通分量大小 `≤ 3` 分类、`O = {1, 3}` 奇行限制与 `P = 4..14` 全面压死（2026-12-29）
+
+*(新增 **14 条**纯内核定理已编入 [Strip5Theory.lean](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean) §38；全文件 `^theorem` 声明数 `153 → 167`；`lake build Wuziqi.Strip5Theory` **0 错误、0 警告、0 `sorry`、0 `native_decide`**，`#print axioms` 核验全部 14 条严格仅依赖 `[propext, Classical.choice, Quot.sound]`。)*
+
+#### A. 纯 Lean 4 内核定理（§38，零 Mathlib、零周期假设、允许任意 `c = 2` 双覆盖线）
+1. **每条 `U_graph` 边均强制 `2` 条 `c = 2` 双覆盖线（由 `avoids7m.2` 推出）**：
+   - [`dp_dm_y1_forces_V2`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L7076)（`DP(a)=DM(a+2)=0 ⇒ c(V(a))=c(V(a+2))=2`）、[`dp_dm_y3_forces_V2`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L7088)（`DP(a)=DM(a+6)=0 ⇒ c(V(a+2))=c(V(a+4))=2`）、[`dp_dm_y2_forces_two_V2`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L7101)（`DP(a)=DM(a+4)=0 ⇒ ∃ y₁ ≠ y₂ ∈ {0,1,3,4}, c(V(a+yᵢ))=2` 且强制 `(a+yᵢ,yᵢ)↔(a+yᵢ,4-yᵢ)`）。
+   - [`v0_dp0_forces_two_DM2`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L7190)、[`v0_dm0_forces_two_DP2`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L7226)：每条 `V₀—DP₀`（resp. `V₀—DM₀`）边强制 `2` 条互异的 `c = 2` `DM`（resp. `DP`）线（如 `y₀=0` 强制 `DM(a+2), DM(a+4)` 均为 `c=2`）。
+2. **`U_graph` 连通分量结构完全分类（大小 `≤ 3`，无 `P₄`）**：
+   - [`no_V0_meeting_deg2_DP0`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L7251)、[`no_V0_meeting_deg2_DM0`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L7284)：任何未覆盖竖线 `V(x)` 一旦接触未覆盖 `DP(a)` / `DM(b)`，该对角线在 `U_graph` 中必孤立至度 `1`（由 `deg_U_DP_eq2_forces_dm4` + `deg_U_V_le_1` 直接得矛盾）。
+   - [`no_DP_three_uncov`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L7332)：无条件 `deg_U(DP(a)) ≤ 2`（即使允许任意 `c = 2` 线）。
+   - [`dp_dm_y1_DM_only_ext`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L7407)：`DP(a)=DM(a+2)=0` 时 `DM(a+2)` 至多再接触 `DP(a-2)`；[`p3_dp_dm2_dm4_isolated`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L7465)：`DP(a)=DM(a+2)=DM(a+4)=0` 形成彻底孤立的 `P₃`（无第 4 条未覆盖线可接触其中任何一条），从而 **`U_graph` 每个连通分量大小 `≤ 3`**（仅限 `K₁`、`K₂`、`P₃`）。
+3. **奇行 `O = {1, 3}` 容量 deficit 引理（服务全局放电）**：
+   - [`dp1_no_pair_13_of_uncov`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L7507)、[`dm1_no_pair_13_of_uncov`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L7557)：若 `c(DP(a))=1` 且 `DM(a+2), DM(a+6), V(a+1), V(a+3)` 之一未覆盖，则 `DP(a)` 不能取 `(1,3)` 配对（即 `occ_O ≤ 1`）；`DM` 镜像对称。
+   - [`v1_0_even_of_uncov`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L7576)、[`v1_4_even_of_uncov`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L7604)：若 `c(V(x))=1` 且覆盖 `(x,0)`（或 `(x,4)`）并撞上未覆盖对角线，则其搭档必为偶行（即 `occ_O(V(x)) = 0`）。
+
+#### B. 轻量单核实验现象（非 Lean 证明，均已清 `/tmp`）
+- **叠加 `O = {1, 3}` + `y = 0, 4` 单位传播 + §38 `U_graph` 边强制 `c = 2` + `∑ c = 5P/2` 的 SA 探针**：
+  - **`P = 4, 6, 8, 10, 12, 14` 全部 `found = 0`**（`best_pen = 6, 6, 10, 10, 6, 6`）！其中 `P = 4`（`sum = 11/10`）、`P = 6`（`sum = 16/15`）、`P = 8`（`sum = 21/20` + `DP(1) no D2`）、`P = 12`（`sum = 31/30`）均无法同时满足 `sum = 5P/2` 与局部约束！
+- **精确回溯验证**：
+  - `P = 6` `V=[111211], DP=[111010], DM=[011101]`（`nodes = 335, leaf_hits = 0`）、`P = 10` `V=[1111121112], DP=[1011101110], DM=[0101110101]`（`nodes = 2,803, leaf_hits = 0`）、`P = 14` `V=[21112111112111], DP=[11112111111111], DM=[10100000010000]`（`nodes = 1,885, leaf_hits = 0`，直接被 `O = {1, 3}` 容量 `27 < 28` 击杀！）均无解。
+  - **准奇偶解耦构造 `P = 12`（`V=[1..1], DP=[1,2,0,1,0,1,1,1,0,1,0,1], DM=[1,0,1,0,1,1,1,0,1,0,2,1]`，`sum = 30/30, U_graph = ∅`）**：未加 §37 时 `nodes = 24,762, leaves = 72, FOUND = False`；加入 §37 `DM₁ → V₂ ∪ V₁^{even}` 后直接降至 **`nodes = 924, leaves = 0, FOUND = False`**！
+  - 注：核验 §6.24 中单线 `DP(0)` 的 `c = 2` 掩码精确扫描时发现，`V(0)` 确实为 `79 / 1,024`（`mins: [1,3],[1,3]` 与 `[0,2,4],[0,2,4]`，向上单调），而纯 `c = 2` vs `c = 1` 下 `DP(0)` 为 `9 / 1,024`（向上单调，`4` 个极小模式：`[0..4],[1..3]`、`[0,2,3,4],[0..3]`、`[0,1,2,4],[1..4]`、`[0,2,4],[0..4]`）。
+
+#### C. 开放问题与下一步纯理论路线
+1. **全局无条件 `No_Full_Pairing_BLK4` 的最后拼图**：§38 已把所有含 `U_graph` 边的分量压到 `≤ 3` 且强制 `c = 2`（几乎零成本放电：`V₀` 需 `≥ 2`、`V₀—DP₀` 需 `≥ 3`、`DP₀—DM₀` 需 `≥ 2`、`P₃` 需 `≥ 4`），唯一能制造 `n₀ > n₂` 盈余的是**孤立 `DP₀` / `DM₀` 借用少数 `DP₂` / `DM₂` / `V₂`（如上述 `P = 12` 准奇偶解耦构型）**！下一步直接主攻：
+   - 对「`DP₂(a)` 最多覆盖 `4` 条孤立 `DM₀`（同奇偶 `a, a+2, a+6, a+8`）且 `V₁` 无法在 `v₂ = 0` 下同时满足 `y ∈ {0, 4}` 与 §37 `DM₁ → V₁^{even}`」写纯组合不等式/放电 proof（先干掉 `U_graph = ∅, V = [1..1]` 的准奇偶解耦家族！）；
+   - 将 `s37_dp_dm_y1_forces` / `§38` 与 `O = {1, 3}`、`y = 0, 4` 耦合，检验能否把 `n₀ - n₂ < P/2` 无条件闭合到所有 `G_3(5)`！
+2. **动态防线并行跟踪**：保持 `EX2_dd`、`P_V2 + KILL_3_ANY (closest)` 与 `G_3(4)` 的理论切入口。

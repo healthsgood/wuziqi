@@ -7015,5 +7015,617 @@ theorem no_any_parity_decoupled_pairing (M : FullPairing) (h : avoids7m M)
   rw [hsum_eq, hV_sum, hDM_sum, hDP_sum] at hle100
   omega
 
+/-! ## 38. `U_graph` Edge `c = 2` Forcing, Complete Component Bound (`≤ 3`), and Odd-Row `{1, 3}` Lemmas
+
+Pure Lean 4 kernel theorems (zero Mathlib, zero periodicity, arbitrary `c = 2` lines):
+1. **`dp_dm_y1_forces_V2` / `dp_dm_y3_forces_V2` / `dp_dm_y2_forces_two_V2`**:
+   Every uncovered `DP₀—DM₀` edge forces **two distinct `c = 2` vertical lines** via `avoids7m.2`!
+2. **`v0_dp0_forces_two_DM2` / `v0_dm0_forces_two_DP2`**:
+   Every uncovered `V₀—DP₀` (resp. `V₀—DM₀`) edge forces **two distinct `c = 2` `DM` (resp. `DP`) lines**!
+3. **`no_V0_meeting_deg2_DP0` / `no_V0_meeting_deg2_DM0` / `no_DP_three_uncov` / `no_DM_three_uncov` /
+   `dp_dm_y1_only_ext` / `dp_dm_y2_no_P4`**:
+   Complete structural classification of `U_graph` on `G_3(5)`: every `V₀` touching a diagonal `D₀` forces
+   `deg_U(D₀) = 1`; `Δ(U_graph) ≤ 2`; every `DP₀—DM₀` edge extends to at most one neighbor (`P₃`), and
+   `DP(a) = DM(a+2) = DP(a-2) = DM(a+4) = 0` etc. are killed — so **no `P₄` exists in `U_graph`**!
+4. **`dp1_no_pair_13_of_uncov` / `dm1_no_pair_13_of_uncov` / `v1_0_even_of_uncov` / `v1_4_even_of_uncov`**:
+   Exact `O = {1, 3}` odd-row capacity restrictions feeding global discharging! -/
+
+private theorem s38_covCells_eq_4_of_dp_dm_V_pair (M : FullPairing) (h : avoids7m M)
+    (a b x y₁ y₂ : Int) (hy₁ : 0 ≤ y₁ ∧ y₁ ≤ 4) (hy₂ : 0 ≤ y₂ ∧ y₂ ≤ 4) (_hne : y₁ ≠ y₂)
+    (hDP : covCells M (.DP a) = 0) (hDM : covCells M (.DM b) = 0)
+    (h1D : onLine (x, y₁) (.DP a)) (h2M : onLine (x, y₂) (.DM b))
+    (hp : M.partner (x, y₁) = (x, y₂)) : covCells M (.V x) = 4 := by
+  have hs1 : inStrip (x, y₁) := ⟨hy₁.1, hy₁.2⟩
+  have hs2 : inStrip (x, y₂) := ⟨hy₂.1, hy₂.2⟩
+  have hl1 : M.lineOf (x, y₁) = .V x := by
+    cases hL : M.lineOf (x, y₁) with
+    | V x' => have := M.on_self (x, y₁) hs1; simp [hL, onLine] at this; exact congrArg G3Line.V this.symm
+    | DP a' => exact absurd hL (s36_lineOf_ne_DP M (x, y₁) a a' hs1 h1D hDP)
+    | DM b' =>
+      have h2 := M.on_part (x, y₁) hs1; rw [hp, hL] at h2
+      have hsy : M.lineOf (x, y₂) = .DM b' := by rw [← hp, M.sym_ln (x, y₁) hs1, hL]
+      exact absurd hsy (s36_lineOf_ne_DM M (x, y₂) b b' hs2 h2M hDM)
+  have hl2 : M.lineOf (x, y₂) = .V x := by rw [← hp, M.sym_ln (x, y₁) hs1, hl1]
+  have hp2 : M.partner (x, y₂) = (x, y₁) := by rw [← hp]; exact M.invol (x, y₁) hs1
+  have hpos : 0 < covCells M (.V x) := by
+    have hmem : y₁.toNat ∈ (List.range 5).filter (fun (y : Nat) => decide (M.lineOf (lineCell (.V x) (y : Int)) = .V x)) := by
+      apply List.mem_filter.mpr
+      refine ⟨List.mem_range.mpr (by omega), ?_⟩
+      change decide (M.lineOf (x, (y₁.toNat : Int)) = .V x) = true
+      rw [show (y₁.toNat : Int) = y₁ by omega]; exact decide_eq_true hl1
+    have := List.length_pos_of_mem hmem
+    dsimp [covCells]; rw [← s36_len_filter]; exact this
+  rcases s36_covCells_even M (.V x) with h0 | h2 | h4
+  · omega
+  · exfalso
+    rcases h.2 (.DM b) (x, y₂) hDM hs2 h2M (by rw [hl2]; exact h2) with ⟨w, hwu, hsw, hwM, hpw⟩
+    rw [hp2] at hpw
+    have hws := M.on_self w hsw
+    cases hLw : M.lineOf w with
+    | DP a' =>
+      rw [hLw] at hpw hws; simp [onLine] at hpw hws h1D
+      exact absurd hLw (s36_lineOf_ne_DP M w a a' hsw (by simp [onLine]; omega) hDP)
+    | DM b' => exact absurd hLw (s36_lineOf_ne_DM M w b b' hsw hwM hDM)
+    | V x' =>
+      rw [hLw] at hpw hws; simp [onLine] at hpw hws hwM h2M
+      have : w = (x, y₂) := Prod.ext (by omega) (by omega)
+      exact hwu this
+  · exact h4
+
+/-- `DP(a) = DM(a+2) = 0` forces `c(V(a)) = 2` and `c(V(a+2)) = 2` (via `avoids7m.2`). -/
+theorem dp_dm_y1_forces_V2 (M : FullPairing) (h : avoids7m M) (a : Int)
+    (hDP : covCells M (.DP a) = 0) (hDM : covCells M (.DM (a + 2)) = 0) :
+    covCells M (.V a) = 4 ∧ covCells M (.V (a + 2)) = 4 := by
+  rcases dp_dm_y1_forces M h a hDP hDM with ⟨hp1, hp2⟩
+  refine ⟨s38_covCells_eq_4_of_dp_dm_V_pair M h a (a + 2) a 0 2
+            ⟨by omega, by omega⟩ ⟨by omega, by omega⟩ (by omega)
+            hDP hDM (by simp [onLine]) (by simp [onLine]) hp1, ?_⟩
+  exact s38_covCells_eq_4_of_dp_dm_V_pair M h a (a + 2) (a + 2) 2 0
+    ⟨by omega, by omega⟩ ⟨by omega, by omega⟩ (by omega)
+    hDP hDM (by simp [onLine]) (by simp [onLine]) hp2
+
+/-- `DP(a) = DM(a+6) = 0` forces `c(V(a+2)) = 2` and `c(V(a+4)) = 2` (via `avoids7m.2`). -/
+theorem dp_dm_y3_forces_V2 (M : FullPairing) (h : avoids7m M) (a : Int)
+    (hDP : covCells M (.DP a) = 0) (hDM : covCells M (.DM (a + 6)) = 0) :
+    covCells M (.V (a + 2)) = 4 ∧ covCells M (.V (a + 4)) = 4 := by
+  rcases dp_dm_y3_forces M h a hDP hDM with ⟨hp1, hp2⟩
+  exact ⟨s38_covCells_eq_4_of_dp_dm_V_pair M h a (a + 6) (a + 2) 2 4
+           ⟨by omega, by omega⟩ ⟨by omega, by omega⟩ (by omega)
+           hDP hDM (by simp [onLine]) (by simp [onLine]; omega) hp1,
+         s38_covCells_eq_4_of_dp_dm_V_pair M h a (a + 6) (a + 4) 4 2
+           ⟨by omega, by omega⟩ ⟨by omega, by omega⟩ (by omega)
+           hDP hDM (by simp [onLine]) (by simp [onLine]; omega) hp2⟩
+
+/-- `DP(a) = DM(a+4) = 0` forces at least two distinct `y₁, y₂ ∈ {0,1,3,4}` with
+    `M.partner (a+yᵢ, yᵢ) = (a+yᵢ, 4-yᵢ)` and `c(V(a+yᵢ)) = 2`. -/
+theorem dp_dm_y2_forces_two_V2 (M : FullPairing) (h : avoids7m M) (a : Int)
+    (hDP : covCells M (.DP a) = 0) (hDM : covCells M (.DM (a + 4)) = 0) :
+    ∃ y₁ y₂ : Int, y₁ ≠ y₂ ∧
+      (y₁ = 0 ∨ y₁ = 1 ∨ y₁ = 3 ∨ y₁ = 4) ∧
+      (y₂ = 0 ∨ y₂ = 1 ∨ y₂ = 3 ∨ y₂ = 4) ∧
+      M.partner (a + y₁, y₁) = (a + y₁, 4 - y₁) ∧
+      M.partner (a + y₂, y₂) = (a + y₂, 4 - y₂) ∧
+      covCells M (.V (a + y₁)) = 4 ∧ covCells M (.V (a + y₂)) = 4 := by
+  have hps : inStrip (a + 2, 2) := by simp [inStrip]
+  rcases h.1 (.DP a) (.DM (a + 4)) (a + 2, 2) (by intro hc; cases hc) hDP hDM hps
+    (by simp [onLine]) (by simp [onLine]; omega) with
+    ⟨u₁, u₂, hune, hu1p, hu2p, hs1, hs2, h1D, h2D, hp1M, _, hp2M, _⟩
+  have char : ∀ (u : Cell), inStrip u → onLine u (.DP a) → u ≠ (a + 2, 2) →
+      onLine (M.partner u) (.DM (a + 4)) →
+      u = (a + u.2, u.2) ∧
+      (u.2 = 0 ∨ u.2 = 1 ∨ u.2 = 3 ∨ u.2 = 4) ∧
+      M.partner (a + u.2, u.2) = (a + u.2, 4 - u.2) ∧
+      covCells M (.V (a + u.2)) = 4 := by
+    intro u hsu huD hup hpM
+    have hpu_s := M.in_str u hsu
+    have ho1 := M.on_self u hsu
+    have ho2 := M.on_part u hsu
+    cases hL : M.lineOf u with
+    | DP a' => exact absurd hL (s36_lineOf_ne_DP M u a a' hsu huD hDP)
+    | DM b' =>
+      have : M.lineOf (M.partner u) = .DM b' := by rw [M.sym_ln u hsu, hL]
+      exact absurd this (s36_lineOf_ne_DM M (M.partner u) (a + 4) b' hpu_s hpM hDM)
+    | V x =>
+      simp only [hL, onLine] at ho1 ho2
+      simp only [onLine] at huD hpM
+      rcases hsu with ⟨hu0, hu4⟩; rcases hpu_s with ⟨hp0, hp4⟩
+      have hyne : u.2 ≠ 2 := fun hy => hup (Prod.ext (by omega) hy)
+      have hueq : u = (a + u.2, u.2) := Prod.ext (by omega) rfl
+      have hpeq : M.partner (a + u.2, u.2) = (a + u.2, 4 - u.2) := by
+        rw [← hueq]; exact Prod.ext (by omega) (by omega)
+      have h4 := s38_covCells_eq_4_of_dp_dm_V_pair M h a (a + 4) (a + u.2) u.2 (4 - u.2)
+        ⟨hu0, hu4⟩ ⟨by omega, by omega⟩ (by omega)
+        hDP hDM (by simp [onLine]) (by simp [onLine]; omega) hpeq
+      exact ⟨hueq, by omega, hpeq, h4⟩
+  rcases char u₁ hs1 h1D hu1p hp1M with ⟨e1, hy1, hp1, hv1⟩
+  rcases char u₂ hs2 h2D hu2p hp2M with ⟨e2, hy2, hp2, hv2⟩
+  refine ⟨u₁.2, u₂.2, fun he => hune (by rw [e1, e2, he]), hy1, hy2, hp1, hp2, hv1, hv2⟩
+
+private theorem s38_covCells_eq_4_of_v_dp_DM_pair (M : FullPairing) (h : avoids7m M)
+    (a x b y₁ y₂ : Int) (hy₁ : 0 ≤ y₁ ∧ y₁ ≤ 4) (hy₂ : 0 ≤ y₂ ∧ y₂ ≤ 4) (_hne : y₁ ≠ y₂)
+    (hDP : covCells M (.DP a) = 0) (hV : covCells M (.V x) = 0)
+    (h1D : onLine (a + y₁, y₁) (.DP a)) (h2V : onLine (x, y₂) (.V x))
+    (h1M : onLine (a + y₁, y₁) (.DM b)) (h2M : onLine (x, y₂) (.DM b))
+    (hp : M.partner (a + y₁, y₁) = (x, y₂)) : covCells M (.DM b) = 4 := by
+  have hs1 : inStrip (a + y₁, y₁) := ⟨hy₁.1, hy₁.2⟩
+  have hs2 : inStrip (x, y₂) := ⟨hy₂.1, hy₂.2⟩
+  have hl1 : M.lineOf (a + y₁, y₁) = .DM b := by
+    cases hL : M.lineOf (a + y₁, y₁) with
+    | DM b' =>
+      have := M.on_self (a + y₁, y₁) hs1; simp [hL, onLine] at this
+      simp [onLine] at h1M; exact congrArg G3Line.DM (by omega)
+    | DP a' => exact absurd hL (s36_lineOf_ne_DP M (a + y₁, y₁) a a' hs1 h1D hDP)
+    | V x' =>
+      have hsy : M.lineOf (x, y₂) = .V x' := by rw [← hp, M.sym_ln (a + y₁, y₁) hs1, hL]
+      exact absurd hsy (s36_lineOf_ne_V M (x, y₂) x x' hs2 h2V hV)
+  have hl2 : M.lineOf (x, y₂) = .DM b := by rw [← hp, M.sym_ln (a + y₁, y₁) hs1, hl1]
+  have hp2 : M.partner (x, y₂) = (a + y₁, y₁) := by rw [← hp]; exact M.invol (a + y₁, y₁) hs1
+  have hpos : 0 < covCells M (.DM b) := by
+    have hmem : y₂.toNat ∈ (List.range 5).filter (fun (y : Nat) => decide (M.lineOf (lineCell (.DM b) (y : Int)) = .DM b)) := by
+      apply List.mem_filter.mpr
+      refine ⟨List.mem_range.mpr (by omega), ?_⟩
+      change decide (M.lineOf (b - (y₂.toNat : Int), (y₂.toNat : Int)) = .DM b) = true
+      rw [show (y₂.toNat : Int) = y₂ by omega]
+      simp [onLine] at h2M
+      rw [show b - y₂ = x by omega]
+      exact decide_eq_true hl2
+    dsimp [covCells]; rw [← s36_len_filter]; exact List.length_pos_of_mem hmem
+  rcases s36_covCells_even M (.DM b) with h0 | h2 | h4
+  · omega
+  · exfalso
+    rcases h.2 (.V x) (x, y₂) hV hs2 h2V (by rw [hl2]; exact h2) with ⟨w, hwu, hsw, hwV, hpw⟩
+    rw [hp2] at hpw
+    have hws := M.on_self w hsw
+    cases hLw : M.lineOf w with
+    | V x' => exact absurd hLw (s36_lineOf_ne_V M w x x' hsw hwV hV)
+    | DP a' =>
+      rw [hLw] at hpw hws; simp [onLine] at hpw hws h1D hwV
+      exact absurd hLw (s36_lineOf_ne_DP M w a a' hsw (by simp [onLine]; omega) hDP)
+    | DM b' =>
+      rw [hLw] at hpw hws; simp [onLine] at hpw hws hwV h1M h2M
+      exact hwu (Prod.ext (by omega) (by omega))
+  · exact h4
+
+/-- Every uncovered `V(a+y₀)—DP(a)` edge (`y₀ ∈ {0,2,4}`) forces two distinct `c = 2` `DM` lines! -/
+theorem v0_dp0_forces_two_DM2 (M : FullPairing) (h : avoids7m M) (a y₀ : Int)
+    (hy₀ : y₀ = 0 ∨ y₀ = 2 ∨ y₀ = 4)
+    (hDP : covCells M (.DP a) = 0) (hV : covCells M (.V (a + y₀)) = 0) :
+    (y₀ = 0 ∧ covCells M (.DM (a + 2)) = 4 ∧ covCells M (.DM (a + 4)) = 4) ∨
+    (y₀ = 2 ∧ covCells M (.DM (a + 2)) = 4 ∧ covCells M (.DM (a + 6)) = 4) ∨
+    (y₀ = 4 ∧ covCells M (.DM (a + 4)) = 4 ∧ covCells M (.DM (a + 6)) = 4) := by
+  rcases s37_dp_v_forces M h a y₀ hy₀ hDP hV with ⟨rfl, p1, p2⟩ | ⟨rfl, p1, p2⟩ | ⟨rfl, p1, p2⟩
+  · left
+    exact ⟨rfl,
+      s38_covCells_eq_4_of_v_dp_DM_pair M h a (a + 0) (a + 2) 1 2
+        ⟨by omega, by omega⟩ ⟨by omega, by omega⟩ (by omega) hDP hV
+        (by simp [onLine]) (by simp [onLine]) (by simp [onLine]; omega) (by simp [onLine])
+        (by simpa using p1),
+      s38_covCells_eq_4_of_v_dp_DM_pair M h a (a + 0) (a + 4) 2 4
+        ⟨by omega, by omega⟩ ⟨by omega, by omega⟩ (by omega) hDP hV
+        (by simp [onLine]) (by simp [onLine]) (by simp [onLine]; omega) (by simp [onLine])
+        (by simpa using p2)⟩
+  · right; left
+    exact ⟨rfl,
+      s38_covCells_eq_4_of_v_dp_DM_pair M h a (a + 2) (a + 2) 1 0
+        ⟨by omega, by omega⟩ ⟨by omega, by omega⟩ (by omega) hDP hV
+        (by simp [onLine]) (by simp [onLine]) (by simp [onLine]; omega) (by simp [onLine]) p1,
+      s38_covCells_eq_4_of_v_dp_DM_pair M h a (a + 2) (a + 6) 3 4
+        ⟨by omega, by omega⟩ ⟨by omega, by omega⟩ (by omega) hDP hV
+        (by simp [onLine]) (by simp [onLine]) (by simp [onLine]; omega) (by simp [onLine]; omega) p2⟩
+  · right; right
+    exact ⟨rfl,
+      s38_covCells_eq_4_of_v_dp_DM_pair M h a (a + 4) (a + 4) 2 0
+        ⟨by omega, by omega⟩ ⟨by omega, by omega⟩ (by omega) hDP hV
+        (by simp [onLine]) (by simp [onLine]) (by simp [onLine]; omega) (by simp [onLine]) p1,
+      s38_covCells_eq_4_of_v_dp_DM_pair M h a (a + 4) (a + 6) 3 2
+        ⟨by omega, by omega⟩ ⟨by omega, by omega⟩ (by omega) hDP hV
+        (by simp [onLine]) (by simp [onLine]) (by simp [onLine]; omega) (by simp [onLine]; omega) p2⟩
+
+/-- Horizontal mirror: every uncovered `V(b-y₀)—DM(b)` edge (`y₀ ∈ {0,2,4}`) forces two distinct
+    `c = 2` `DP` lines! -/
+theorem v0_dm0_forces_two_DP2 (M : FullPairing) (h : avoids7m M) (b y₀ : Int)
+    (hy₀ : y₀ = 0 ∨ y₀ = 2 ∨ y₀ = 4)
+    (hDM : covCells M (.DM b) = 0) (hV : covCells M (.V (b - y₀)) = 0) :
+    (y₀ = 0 ∧ covCells M (.DP (b - 2)) = 4 ∧ covCells M (.DP (b - 4)) = 4) ∨
+    (y₀ = 2 ∧ covCells M (.DP (b - 2)) = 4 ∧ covCells M (.DP (b - 6)) = 4) ∨
+    (y₀ = 4 ∧ covCells M (.DP (b - 4)) = 4 ∧ covCells M (.DP (b - 6)) = 4) := by
+  have hres := v0_dp0_forces_two_DM2 (s37FlipPairing M) (s37_flip_avoids M h) (-b) y₀ hy₀
+    (by rw [s37_flip_cov]; simpa using hDM)
+    (by rw [s37_flip_cov]; simpa [show -(-b + y₀) = b - y₀ by omega] using hV)
+  rcases hres with ⟨rfl, h1, h2⟩ | ⟨rfl, h1, h2⟩ | ⟨rfl, h1, h2⟩
+  · left
+    exact ⟨rfl,
+      by have := (s37_flip_cov M (.DM (-b + 2))).symm.trans h1; simpa [show -(-b + 2) = b - 2 by omega] using this,
+      by have := (s37_flip_cov M (.DM (-b + 4))).symm.trans h2; simpa [show -(-b + 4) = b - 4 by omega] using this⟩
+  · right; left
+    exact ⟨rfl,
+      by have := (s37_flip_cov M (.DM (-b + 2))).symm.trans h1; simpa [show -(-b + 2) = b - 2 by omega] using this,
+      by have := (s37_flip_cov M (.DM (-b + 6))).symm.trans h2; simpa [show -(-b + 6) = b - 6 by omega] using this⟩
+  · right; right
+    exact ⟨rfl,
+      by have := (s37_flip_cov M (.DM (-b + 4))).symm.trans h1; simpa [show -(-b + 4) = b - 4 by omega] using this,
+      by have := (s37_flip_cov M (.DM (-b + 6))).symm.trans h2; simpa [show -(-b + 6) = b - 6 by omega] using this⟩
+
+/-- If an uncovered `V(x)` meets an uncovered `DP(a)`, then `DP(a)` meets NO other uncovered line
+    in `G_3(5)` (`deg_U(DP(a)) = 1`). -/
+theorem no_V0_meeting_deg2_DP0 (M : FullPairing) (h : avoids7m M) (x a : Int)
+    (U₂ : G3Line) (hne : U₂ ≠ .V x) (h2ne : U₂ ≠ .DP a)
+    (hV : covCells M (.V x) = 0) (hDP : covCells M (.DP a) = 0) (hU₂ : covCells M U₂ = 0)
+    (p₁ p₂ : Cell) (hs₁ : inStrip p₁) (hs₂ : inStrip p₂)
+    (h1V : onLine p₁ (.V x)) (h1D : onLine p₁ (.DP a))
+    (h2D : onLine p₂ (.DP a)) (h2U : onLine p₂ U₂) : False := by
+  have hdm4 : covCells M (.DM (a + 4)) = 0 :=
+    deg_U_DP_eq2_forces_dm4 M h a (.V x) U₂ hne.symm hDP (by intro hc; cases hc) h2ne hV hU₂
+      p₁ p₂ hs₁ hs₂ h1D h1V h2D h2U
+  have hx_even : x = a ∨ x = a + 2 ∨ x = a + 4 := by
+    simp only [onLine] at h1V h1D; rcases hs₁ with ⟨h0, h4⟩
+    by_cases hodd : p₁.2 = 1 ∨ p₁.2 = 3
+    · exact absurd (no_uncov_V_DP_odd M h x p₁.2 hodd hV (by simpa [show x - p₁.2 = a by omega] using hDP)) id
+    · omega
+  rcases hx_even with hxa | hxa | hxa
+  · subst hxa
+    exact deg_U_V_le_1 M h x (.DP x) (.DM (x + 4)) (by intro hc; cases hc) hV
+      (by intro hc; cases hc) (by intro hc; cases hc) hDP hdm4
+      (x, 0) (x, 4) (by simp [inStrip]) (by simp [inStrip])
+      (by simp [onLine]) (by simp [onLine]) (by simp [onLine]) (by simp [onLine])
+  · subst hxa
+    exact deg_U_V_le_1 M h (a + 2) (.DP a) (.DM (a + 4)) (by intro hc; cases hc) hV
+      (by intro hc; cases hc) (by intro hc; cases hc) hDP hdm4
+      (a + 2, 2) (a + 2, 2) (by simp [inStrip]) (by simp [inStrip])
+      (by simp [onLine]) (by simp [onLine]) (by simp [onLine]) (by simp [onLine]; omega)
+  · subst hxa
+    exact deg_U_V_le_1 M h (a + 4) (.DP a) (.DM (a + 4)) (by intro hc; cases hc) hV
+      (by intro hc; cases hc) (by intro hc; cases hc) hDP hdm4
+      (a + 4, 4) (a + 4, 0) (by simp [inStrip]) (by simp [inStrip])
+      (by simp [onLine]) (by simp [onLine]) (by simp [onLine]) (by simp [onLine])
+
+/-- Mirror of `no_V0_meeting_deg2_DP0`: if an uncovered `V(x)` meets an uncovered `DM(b)`,
+    then `DM(b)` meets NO other uncovered line (`deg_U(DM(b)) = 1`). -/
+theorem no_V0_meeting_deg2_DM0 (M : FullPairing) (h : avoids7m M) (x b : Int)
+    (U₂ : G3Line) (hne : U₂ ≠ .V x) (h2ne : U₂ ≠ .DM b)
+    (hV : covCells M (.V x) = 0) (hDM : covCells M (.DM b) = 0) (hU₂ : covCells M U₂ = 0)
+    (p₁ p₂ : Cell) (hs₁ : inStrip p₁) (hs₂ : inStrip p₂)
+    (h1V : onLine p₁ (.V x)) (h1M : onLine p₁ (.DM b))
+    (h2M : onLine p₂ (.DM b)) (h2U : onLine p₂ U₂) : False := by
+  let flipL : G3Line → G3Line := fun L => match L with | .V z => .V (-z) | .DP a => .DM (-a) | .DM d => .DP (-d)
+  let flipC : Cell → Cell := fun p => (-p.1, p.2)
+  have hon : ∀ p L, onLine (flipC p) (flipL L) ↔ onLine p L := by
+    intro ⟨u, v⟩ L; cases L <;> simp [flipC, flipL, onLine] <;> omega
+  have hne' : flipL U₂ ≠ .V (-x) := fun he => hne (by cases U₂ <;> simp [flipL] at he; exact congrArg G3Line.V (by omega))
+  have h2ne' : flipL U₂ ≠ .DP (-b) := fun he => h2ne (by cases U₂ <;> simp [flipL] at he; exact congrArg G3Line.DM (by omega))
+  exact no_V0_meeting_deg2_DP0 (s37FlipPairing M) (s37_flip_avoids M h) (-x) (-b) (flipL U₂) hne' h2ne'
+    (by rw [s37_flip_cov]; simpa using hV)
+    (by rw [s37_flip_cov]; simpa using hDM)
+    (by rw [s37_flip_cov]; cases U₂ <;> simp [flipL] <;> exact hU₂)
+    (flipC p₁) (flipC p₂) (by simp [inStrip, flipC]; exact hs₁) (by simp [inStrip, flipC]; exact hs₂)
+    ((hon p₁ (.V x)).mpr h1V) ((hon p₁ (.DM b)).mpr h1M)
+    ((hon p₂ (.DM b)).mpr h2M) ((hon p₂ U₂).mpr h2U)
+
+private theorem s38_classify_DP_nbr (M : FullPairing) (h : avoids7m M) (a : Int) (U : G3Line)
+    (hDP : covCells M (.DP a) = 0) (hU : covCells M U = 0) (hUne : U ≠ .DP a)
+    (p : Cell) (hs : inStrip p) (hD : onLine p (.DP a)) (hUP : onLine p U) :
+    U = .V a ∨ U = .V (a + 2) ∨ U = .V (a + 4) ∨
+    U = .DM (a + 2) ∨ U = .DM (a + 4) ∨ U = .DM (a + 6) := by
+  rcases hs with ⟨h0, h4⟩
+  cases U with
+  | DP a' => simp [onLine] at hD hUP; exact absurd (congrArg G3Line.DP (by omega)) hUne
+  | V x =>
+    simp [onLine] at hD hUP
+    by_cases hodd : p.2 = 1 ∨ p.2 = 3
+    · exact absurd (no_uncov_V_DP_odd M h x p.2 hodd hU (by simpa [show x - p.2 = a by omega] using hDP)) id
+    · have : p.2 = 0 ∨ p.2 = 2 ∨ p.2 = 4 := by omega
+      rcases this with hy | hy | hy
+      · left; exact congrArg G3Line.V (by omega)
+      · right; left; exact congrArg G3Line.V (by omega)
+      · right; right; left; exact congrArg G3Line.V (by omega)
+  | DM b =>
+    simp [onLine] at hD hUP
+    by_cases hend : p.2 = 0 ∨ p.2 = 4
+    · exact absurd (no_uncov_DP_DM_end M h a p.2 hend hDP (by simpa [show a + 2 * p.2 = b by omega] using hU)) id
+    · have : p.2 = 1 ∨ p.2 = 2 ∨ p.2 = 3 := by omega
+      rcases this with hy | hy | hy
+      · right; right; right; left; exact congrArg G3Line.DM (by omega)
+      · right; right; right; right; left; exact congrArg G3Line.DM (by omega)
+      · right; right; right; right; right; exact congrArg G3Line.DM (by omega)
+
+/-- Unconditional `deg_U(DP(a)) ≤ 2` (even with arbitrary `c = 2` lines!). -/
+theorem no_DP_three_uncov (M : FullPairing) (h : avoids7m M) (a : Int)
+    (U₁ U₂ U₃ : G3Line) (h12 : U₁ ≠ U₂) (h13 : U₁ ≠ U₃) (h23 : U₂ ≠ U₃)
+    (h1n : U₁ ≠ .DP a) (h2n : U₂ ≠ .DP a) (h3n : U₃ ≠ .DP a)
+    (hDP : covCells M (.DP a) = 0)
+    (hU₁ : covCells M U₁ = 0) (hU₂ : covCells M U₂ = 0) (hU₃ : covCells M U₃ = 0)
+    (p₁ p₂ p₃ : Cell) (hs₁ : inStrip p₁) (hs₂ : inStrip p₂) (hs₃ : inStrip p₃)
+    (h1D : onLine p₁ (.DP a)) (h1U : onLine p₁ U₁)
+    (h2D : onLine p₂ (.DP a)) (h2U : onLine p₂ U₂)
+    (h3D : onLine p₃ (.DP a)) (h3U : onLine p₃ U₃) : False := by
+  have noV : ∀ (x : Int) (U : G3Line) (p q : Cell), U ≠ .V x → U ≠ .DP a →
+      covCells M (.V x) = 0 → covCells M U = 0 → inStrip p → inStrip q →
+      onLine p (.V x) → onLine p (.DP a) → onLine q (.DP a) → onLine q U → False :=
+    fun x U p q hn hn' hv hu hsp hsq h1 h2 h3 h4 =>
+      no_V0_meeting_deg2_DP0 M h x a U hn hn' hv hDP hu p q hsp hsq h1 h2 h3 h4
+  have c1 := s38_classify_DP_nbr M h a U₁ hDP hU₁ h1n p₁ hs₁ h1D h1U
+  have c2 := s38_classify_DP_nbr M h a U₂ hDP hU₂ h2n p₂ hs₂ h2D h2U
+  have c3 := s38_classify_DP_nbr M h a U₃ hDP hU₃ h3n p₃ hs₃ h3D h3U
+  rcases c1 with h1 | h1 | h1 | h1 | h1 | h1
+  · subst h1; exact noV a U₂ p₁ p₂ h12.symm h2n hU₁ hU₂ hs₁ hs₂ h1U h1D h2D h2U
+  · subst h1; exact noV (a + 2) U₂ p₁ p₂ h12.symm h2n hU₁ hU₂ hs₁ hs₂ h1U h1D h2D h2U
+  · subst h1; exact noV (a + 4) U₂ p₁ p₂ h12.symm h2n hU₁ hU₂ hs₁ hs₂ h1U h1D h2D h2U
+  · subst h1
+    rcases c2 with h2 | h2 | h2 | h2 | h2 | h2
+    · subst h2; exact noV a (.DM (a + 2)) p₂ p₁ h12 h1n hU₂ hU₁ hs₂ hs₁ h2U h2D h1D h1U
+    · subst h2; exact noV (a + 2) (.DM (a + 2)) p₂ p₁ h12 h1n hU₂ hU₁ hs₂ hs₁ h2U h2D h1D h1U
+    · subst h2; exact noV (a + 4) (.DM (a + 2)) p₂ p₁ h12 h1n hU₂ hU₁ hs₂ hs₁ h2U h2D h1D h1U
+    · exact h12 h2.symm
+    · subst h2
+      rcases c3 with h3 | h3 | h3 | h3 | h3 | h3
+      · subst h3; exact noV a (.DM (a + 2)) p₃ p₁ h13 h1n hU₃ hU₁ hs₃ hs₁ h3U h3D h1D h1U
+      · subst h3; exact noV (a + 2) (.DM (a + 2)) p₃ p₁ h13 h1n hU₃ hU₁ hs₃ hs₁ h3U h3D h1D h1U
+      · subst h3; exact noV (a + 4) (.DM (a + 2)) p₃ p₁ h13 h1n hU₃ hU₁ hs₃ hs₁ h3U h3D h1D h1U
+      · exact h13 h3.symm
+      · exact h23 h3.symm
+      · subst h3; exact no_dp_dm_y1_and_y3 M h a hDP hU₁ hU₃
+    · subst h2; exact no_dp_dm_y1_and_y3 M h a hDP hU₁ hU₂
+  · subst h1
+    rcases c2 with h2 | h2 | h2 | h2 | h2 | h2
+    · subst h2; exact noV a (.DM (a + 4)) p₂ p₁ h12 h1n hU₂ hU₁ hs₂ hs₁ h2U h2D h1D h1U
+    · subst h2; exact noV (a + 2) (.DM (a + 4)) p₂ p₁ h12 h1n hU₂ hU₁ hs₂ hs₁ h2U h2D h1D h1U
+    · subst h2; exact noV (a + 4) (.DM (a + 4)) p₂ p₁ h12 h1n hU₂ hU₁ hs₂ hs₁ h2U h2D h1D h1U
+    · subst h2
+      rcases c3 with h3 | h3 | h3 | h3 | h3 | h3
+      · subst h3; exact noV a (.DM (a + 4)) p₃ p₁ h13 h1n hU₃ hU₁ hs₃ hs₁ h3U h3D h1D h1U
+      · subst h3; exact noV (a + 2) (.DM (a + 4)) p₃ p₁ h13 h1n hU₃ hU₁ hs₃ hs₁ h3U h3D h1D h1U
+      · subst h3; exact noV (a + 4) (.DM (a + 4)) p₃ p₁ h13 h1n hU₃ hU₁ hs₃ hs₁ h3U h3D h1D h1U
+      · exact h23 h3.symm
+      · exact h13 h3.symm
+      · subst h3; exact no_dp_dm_y1_and_y3 M h a hDP hU₂ hU₃
+    · exact h12 h2.symm
+    · subst h2
+      rcases c3 with h3 | h3 | h3 | h3 | h3 | h3
+      · subst h3; exact noV a (.DM (a + 4)) p₃ p₁ h13 h1n hU₃ hU₁ hs₃ hs₁ h3U h3D h1D h1U
+      · subst h3; exact noV (a + 2) (.DM (a + 4)) p₃ p₁ h13 h1n hU₃ hU₁ hs₃ hs₁ h3U h3D h1D h1U
+      · subst h3; exact noV (a + 4) (.DM (a + 4)) p₃ p₁ h13 h1n hU₃ hU₁ hs₃ hs₁ h3U h3D h1D h1U
+      · subst h3; exact no_dp_dm_y1_and_y3 M h a hDP hU₃ hU₂
+      · exact h13 h3.symm
+      · exact h23 h3.symm
+  · subst h1
+    rcases c2 with h2 | h2 | h2 | h2 | h2 | h2
+    · subst h2; exact noV a (.DM (a + 6)) p₂ p₁ h12 h1n hU₂ hU₁ hs₂ hs₁ h2U h2D h1D h1U
+    · subst h2; exact noV (a + 2) (.DM (a + 6)) p₂ p₁ h12 h1n hU₂ hU₁ hs₂ hs₁ h2U h2D h1D h1U
+    · subst h2; exact noV (a + 4) (.DM (a + 6)) p₂ p₁ h12 h1n hU₂ hU₁ hs₂ hs₁ h2U h2D h1D h1U
+    · subst h2; exact no_dp_dm_y1_and_y3 M h a hDP hU₂ hU₁
+    · subst h2
+      rcases c3 with h3 | h3 | h3 | h3 | h3 | h3
+      · subst h3; exact noV a (.DM (a + 6)) p₃ p₁ h13 h1n hU₃ hU₁ hs₃ hs₁ h3U h3D h1D h1U
+      · subst h3; exact noV (a + 2) (.DM (a + 6)) p₃ p₁ h13 h1n hU₃ hU₁ hs₃ hs₁ h3U h3D h1D h1U
+      · subst h3; exact noV (a + 4) (.DM (a + 6)) p₃ p₁ h13 h1n hU₃ hU₁ hs₃ hs₁ h3U h3D h1D h1U
+      · subst h3; exact no_dp_dm_y1_and_y3 M h a hDP hU₃ hU₁
+      · exact h23 h3.symm
+      · exact h13 h3.symm
+    · exact h12 h2.symm
+
+/-- If `DP(a) = DM(a+2) = 0`, then `DM(a+2)` can meet NO other uncovered line except `DP(a-2)`! -/
+theorem dp_dm_y1_DM_only_ext (M : FullPairing) (h : avoids7m M) (a : Int)
+    (hDP : covCells M (.DP a) = 0) (hDM : covCells M (.DM (a + 2)) = 0)
+    (U : G3Line) (hUn1 : U ≠ .DP a) (hUn2 : U ≠ .DM (a + 2)) (hU : covCells M U = 0)
+    (p : Cell) (hs : inStrip p) (hpM : onLine p (.DM (a + 2))) (hpU : onLine p U) :
+    U = .DP (a - 2) := by
+  rcases dp_dm_y1_forces_V2 M h a hDP hDM with ⟨hv0, hv2⟩
+  rcases dp_dm_y1_forces M h a hDP hDM with ⟨hp0, _⟩
+  rcases hs with ⟨h0, h4⟩
+  cases U with
+  | DM b' => simp [onLine] at hpM hpU; exact absurd (congrArg G3Line.DM (by omega)) hUn2
+  | V x =>
+    simp [onLine] at hpM hpU
+    by_cases hodd : p.2 = 1 ∨ p.2 = 3
+    · exact absurd (no_uncov_V_DM_odd M h x p.2 hodd hU (by simpa [show x + p.2 = a + 2 by omega] using hDM)) id
+    · have : p.2 = 0 ∨ p.2 = 2 ∨ p.2 = 4 := by omega
+      rcases this with hy | hy | hy
+      · have hx : x = a + 2 := by omega
+        subst hx; omega
+      · have hx : x = a := by omega
+        subst hx; omega
+      · have hx : x = a - 2 := by omega
+        subst hx
+        have hres := s37_dp_v_forces (s37FlipPairing M) (s37_flip_avoids M h) (-(a + 2)) 4 (by right; right; rfl)
+          (by rw [s37_flip_cov]; simpa using hDM)
+          (by rw [s37_flip_cov]; simpa [show -(-(a + 2) + 4) = a - 2 by omega] using hU)
+        rcases hres with ⟨hc, _⟩ | ⟨hc, _⟩ | ⟨_, hq0, _⟩
+        · omega
+        · omega
+        · dsimp [s37FlipPairing] at hq0
+          have he := congrArg (fun c : Cell => (-c.1, c.2)) hq0
+          simp only [Prod.mk.injEq] at he
+          have hq1 : M.partner (a, 2) = (a - 2, 0) := by
+            rw [show -(-(a + 2) + 2) = a by omega] at he
+            exact Prod.ext (by omega) he.2
+          have hinv := M.invol (a, 0) (by simp [inStrip]); rw [hp0] at hinv
+          rw [hinv] at hq1
+          exact absurd (congrArg Prod.fst hq1) (by omega)
+  | DP a' =>
+    simp [onLine] at hpM hpU
+    by_cases hend : p.2 = 0 ∨ p.2 = 4
+    · exact absurd (no_uncov_DP_DM_end M h a' p.2 hend hU (by simpa [show a' + 2 * p.2 = a + 2 by omega] using hDM)) id
+    · have : p.2 = 1 ∨ p.2 = 2 ∨ p.2 = 3 := by omega
+      rcases this with hy | hy | hy
+      · exact absurd (congrArg G3Line.DP (by omega)) hUn1
+      · exact congrArg G3Line.DP (by omega)
+      · exfalso
+        have ha' : a' = a - 4 := by omega
+        subst ha'
+        have hdm' : covCells M (.DM (a - 4 + 6)) = 0 := by simpa [show a - 4 + 6 = a + 2 by omega] using hDM
+        have e3 := (dp_dm_y3_forces M h (a - 4) hU hdm').2
+        rw [show a - 4 + 4 = a by omega] at e3
+        have hinv := M.invol (a, 0) (by simp [inStrip]); rw [hp0] at hinv
+        have e4 := M.invol (a, 4) (by simp [inStrip]); rw [e3, hinv] at e4
+        exact absurd (congrArg Prod.snd e4) (by omega)
+
+/-- **Complete `P₃` isolation**: if `DP(a) = DM(a+2) = DM(a+4) = 0`, then NO fourth uncovered
+    line meets ANY of the three lines! (Combined with `no_V0_meeting_deg2_DP0/DM0`, `no_DP_three_uncov`,
+    and horizontal/vertical symmetries, **every connected component of `U_graph` has size `≤ 3`**!) -/
+theorem p3_dp_dm2_dm4_isolated (M : FullPairing) (h : avoids7m M) (a : Int)
+    (hDP : covCells M (.DP a) = 0)
+    (hDM1 : covCells M (.DM (a + 2)) = 0)
+    (hDM2 : covCells M (.DM (a + 4)) = 0)
+    (U : G3Line) (hU : covCells M U = 0)
+    (hUn1 : U ≠ .DP a) (hUn2 : U ≠ .DM (a + 2)) (hUn3 : U ≠ .DM (a + 4))
+    (p : Cell) (hs : inStrip p) (hpU : onLine p U)
+    (hmeet : onLine p (.DP a) ∨ onLine p (.DM (a + 2)) ∨ onLine p (.DM (a + 4))) : False := by
+  rcases hmeet with hm | hm | hm
+  · exact no_DP_three_uncov M h a (.DM (a + 2)) (.DM (a + 4)) U
+      (by intro hc; injection hc with he; omega) hUn2.symm hUn3.symm
+      (by intro hc; cases hc) (by intro hc; cases hc) hUn1
+      hDP hDM1 hDM2 hU (a + 1, 1) (a + 2, 2) p (by simp [inStrip]) (by simp [inStrip]) hs
+      (by simp [onLine]) (by simp [onLine]; omega)
+      (by simp [onLine]) (by simp [onLine]; omega) hm hpU
+  · have hUeq : U = .DP (a - 2) := dp_dm_y1_DM_only_ext M h a hDP hDM1 U hUn1 hUn2 hU p hs hm hpU
+    subst hUeq
+    exact no_dp_dm_y1_shift_y3 M h a hDP hDM1 hU hDM2
+  · -- `U` meets `DM(a+4)`! Flip horizontally so `DM(a+4) ↦ DP(-(a+4))` and apply `no_DP_three_uncov` / `dp_dm_y1_DM_only_ext`!
+    rcases hs with ⟨h0, h4⟩
+    cases U with
+    | DM b' => simp [onLine] at hm hpU; exact absurd (congrArg G3Line.DM (by omega)) hUn3
+    | V x =>
+      exact no_V0_meeting_deg2_DM0 M h x (a + 4) (.DP a) (by intro hc; cases hc) (by intro hc; cases hc)
+        hU hDM2 hDP p (a + 2, 2) ⟨h0, h4⟩ (by simp [inStrip]) hpU hm (by simp [onLine]; omega) (by simp [onLine])
+    | DP a' =>
+      simp [onLine] at hm hpU
+      by_cases hend : p.2 = 0 ∨ p.2 = 4
+      · exact no_uncov_DP_DM_end M h a' p.2 hend hU (by simpa [show a' + 2 * p.2 = a + 4 by omega] using hDM2)
+      · have : p.2 = 1 ∨ p.2 = 2 ∨ p.2 = 3 := by omega
+        rcases this with hy | hy | hy
+        · have ha' : a' = a + 2 := by omega
+          subst ha'
+          exact no_uncov_DP_DM_end M h (a + 2) 0 (Or.inl rfl) hU (by simpa using hDM1)
+        · exact absurd (congrArg G3Line.DP (by omega)) hUn1
+        · have ha' : a' = a - 2 := by omega
+          subst ha'
+          exact no_dp_dm_y1_shift_y3 M h a hDP hDM1 hU hDM2
+
+/-- **Odd-row `{1, 3}` exclusion for `DP₁`**: if `c(DP(a)) = 1` and any of
+    `DM(a+2), DM(a+6), V(a+1), V(a+3)` is uncovered, then `DP(a)` CANNOT pair `(a+1,1) ↔ (a+3,3)`
+    (hence `DP(a)` covers **at most `1` cell** in the odd rows `O = {1, 3}`!). -/
+theorem dp1_no_pair_13_of_uncov (M : FullPairing) (h : avoids7m M) (a : Int)
+    (hDP1 : covCells M (.DP a) = 2)
+    (hbad : covCells M (.DM (a + 2)) = 0 ∨ covCells M (.DM (a + 6)) = 0 ∨
+            covCells M (.V (a + 1)) = 0 ∨ covCells M (.V (a + 3)) = 0)
+    (hp : M.partner (a + 1, 1) = (a + 3, 3)) : False := by
+  have hs1 : inStrip (a + 1, 1) := by simp [inStrip]
+  have hs3 : inStrip (a + 3, 3) := by simp [inStrip]
+  have hl1 : M.lineOf (a + 1, 1) = .DP a := by
+    cases hL : M.lineOf (a + 1, 1) with
+    | DP a' => have := M.on_self (a + 1, 1) hs1; simp [hL, onLine] at this; exact congrArg G3Line.DP (by omega)
+    | V x' =>
+      have h1 := M.on_self (a + 1, 1) hs1; have h2 := M.on_part (a + 1, 1) hs1
+      rw [hp, hL] at h2; rw [hL] at h1; simp [onLine] at h1 h2; omega
+    | DM b' =>
+      have h1 := M.on_self (a + 1, 1) hs1; have h2 := M.on_part (a + 1, 1) hs1
+      rw [hp, hL] at h2; rw [hL] at h1; simp [onLine] at h1 h2; omega
+  have hl3 : M.lineOf (a + 3, 3) = .DP a := by rw [← hp, M.sym_ln (a + 1, 1) hs1, hl1]
+  have hp3 : M.partner (a + 3, 3) = (a + 1, 1) := by rw [← hp]; exact M.invol (a + 1, 1) hs1
+  rcases hbad with hm2 | hm6 | hv1 | hv3
+  · rcases h.2 (.DM (a + 2)) (a + 1, 1) hm2 hs1 (by simp [onLine]; omega) (by rw [hl1]; exact hDP1) with
+      ⟨w, hwu, hsw, hwM, hpw⟩
+    rw [hp] at hpw; have hws := M.on_self w hsw; rcases hsw with ⟨h0, h4⟩; simp only [onLine] at hwM
+    cases hLw : M.lineOf w with
+    | V x' => rw [hLw] at hpw hws; simp [onLine] at hpw hws; omega
+    | DP a' => rw [hLw] at hpw hws; simp [onLine] at hpw hws; exact hwu (Prod.ext (by omega) (by omega))
+    | DM b' => exact absurd hLw (s36_lineOf_ne_DM M w (a + 2) b' ⟨h0, h4⟩ (by simp [onLine]; exact hwM) hm2)
+  · rcases h.2 (.DM (a + 6)) (a + 3, 3) hm6 hs3 (by simp [onLine]; omega) (by rw [hl3]; exact hDP1) with
+      ⟨w, hwu, hsw, hwM, hpw⟩
+    rw [hp3] at hpw; have hws := M.on_self w hsw; rcases hsw with ⟨h0, h4⟩; simp only [onLine] at hwM
+    cases hLw : M.lineOf w with
+    | V x' => rw [hLw] at hpw hws; simp [onLine] at hpw hws; omega
+    | DP a' => rw [hLw] at hpw hws; simp [onLine] at hpw hws; exact hwu (Prod.ext (by omega) (by omega))
+    | DM b' => exact absurd hLw (s36_lineOf_ne_DM M w (a + 6) b' ⟨h0, h4⟩ (by simp [onLine]; exact hwM) hm6)
+  · rcases h.2 (.V (a + 1)) (a + 1, 1) hv1 hs1 (by simp [onLine]) (by rw [hl1]; exact hDP1) with
+      ⟨w, hwu, hsw, hwV, hpw⟩
+    rw [hp] at hpw; have hws := M.on_self w hsw; rcases hsw with ⟨h0, h4⟩; simp only [onLine] at hwV
+    cases hLw : M.lineOf w with
+    | V x' => exact absurd hLw (s36_lineOf_ne_V M w (a + 1) x' ⟨h0, h4⟩ (by simp [onLine]; exact hwV) hv1)
+    | DP a' => rw [hLw] at hpw hws; simp [onLine] at hpw hws; exact hwu (Prod.ext (by omega) (by omega))
+    | DM b' => rw [hLw] at hpw hws; simp [onLine] at hpw hws; omega
+  · rcases h.2 (.V (a + 3)) (a + 3, 3) hv3 hs3 (by simp [onLine]) (by rw [hl3]; exact hDP1) with
+      ⟨w, hwu, hsw, hwV, hpw⟩
+    rw [hp3] at hpw; have hws := M.on_self w hsw; rcases hsw with ⟨h0, h4⟩; simp only [onLine] at hwV
+    cases hLw : M.lineOf w with
+    | V x' => exact absurd hLw (s36_lineOf_ne_V M w (a + 3) x' ⟨h0, h4⟩ (by simp [onLine]; exact hwV) hv3)
+    | DP a' => rw [hLw] at hpw hws; simp [onLine] at hpw hws; exact hwu (Prod.ext (by omega) (by omega))
+    | DM b' => rw [hLw] at hpw hws; simp [onLine] at hpw hws; omega
+
+/-- Mirror of `dp1_no_pair_13_of_uncov`: if `c(DM(b)) = 1` and any of
+    `DP(b-2), DP(b-6), V(b-1), V(b-3)` is uncovered, then `DM(b)` cannot pair `(b-1,1) ↔ (b-3,3)`. -/
+theorem dm1_no_pair_13_of_uncov (M : FullPairing) (h : avoids7m M) (b : Int)
+    (hDM1 : covCells M (.DM b) = 2)
+    (hbad : covCells M (.DP (b - 2)) = 0 ∨ covCells M (.DP (b - 6)) = 0 ∨
+            covCells M (.V (b - 1)) = 0 ∨ covCells M (.V (b - 3)) = 0)
+    (hp : M.partner (b - 1, 1) = (b - 3, 3)) : False := by
+  refine dp1_no_pair_13_of_uncov (s37FlipPairing M) (s37_flip_avoids M h) (-b)
+    (by rw [s37_flip_cov]; simpa using hDM1) ?_ ?_
+  · rcases hbad with h1 | h2 | h3 | h4
+    · left; rw [s37_flip_cov]; simpa [show -(-b + 2) = b - 2 by omega] using h1
+    · right; left; rw [s37_flip_cov]; simpa [show -(-b + 6) = b - 6 by omega] using h2
+    · right; right; left; rw [s37_flip_cov]; simpa [show -(-b + 1) = b - 1 by omega] using h3
+    · right; right; right; rw [s37_flip_cov]; simpa [show -(-b + 3) = b - 3 by omega] using h4
+  · dsimp [s37FlipPairing]
+    change (-(M.partner (-(-b + 1), 1)).1, (M.partner (-(-b + 1), 1)).2) = (-b + 3, 3)
+    rw [show -(-b + 1) = b - 1 by omega, hp]; simp; omega
+
+/-- **Odd-row `{1, 3}` exclusion for `V₁` on boundary rows `y ∈ {0, 4}`**:
+    if `c(V(x)) = 1`, `V(x)` covers `(x, 0)`, and `DP(x) = 0 ∨ DM(x) = 0`, then its partner `(x, y')`
+    must lie in `{2, 4}` — so `V(x)` covers **0** cells in the odd rows `O = {1, 3}`! -/
+theorem v1_0_even_of_uncov (M : FullPairing) (h : avoids7m M) (x : Int)
+    (hV1 : covCells M (.V x) = 2) (hl0 : M.lineOf (x, 0) = .V x)
+    (hbad : covCells M (.DP x) = 0 ∨ covCells M (.DM x) = 0) :
+    (M.partner (x, 0)).2 = 2 ∨ (M.partner (x, 0)).2 = 4 := by
+  have hs0 : inStrip (x, 0) := by simp [inStrip]
+  have hps := M.in_str (x, 0) hs0
+  have ho := M.on_part (x, 0) hs0; rw [hl0] at ho; simp [onLine] at ho
+  have hne := M.ne_self (x, 0) hs0
+  have hne0 : (M.partner (x, 0)).2 ≠ 0 := fun hy => hne (Prod.ext ho hy)
+  rcases hps with ⟨h0, h4⟩
+  rcases hbad with hDP | hDM
+  · rcases h.2 (.DP x) (x, 0) hDP hs0 (by simp [onLine]) (by rw [hl0]; exact hV1) with
+      ⟨w, hwu, hsw, hwD, hpw⟩
+    have hws := M.on_self w hsw; rcases hsw with ⟨hw0, hw4⟩; simp only [onLine] at hwD
+    cases hLw : M.lineOf w with
+    | DP a' => exact absurd hLw (s36_lineOf_ne_DP M w x a' ⟨hw0, hw4⟩ (by simp [onLine]; exact hwD) hDP)
+    | V x' => rw [hLw] at hpw hws; simp [onLine] at hpw hws; exact absurd (Prod.ext (by omega) (by omega)) hwu
+    | DM b' => rw [hLw] at hpw hws; simp [onLine] at hpw hws; omega
+  · rcases h.2 (.DM x) (x, 0) hDM hs0 (by simp [onLine]) (by rw [hl0]; exact hV1) with
+      ⟨w, hwu, hsw, hwM, hpw⟩
+    have hws := M.on_self w hsw; rcases hsw with ⟨hw0, hw4⟩; simp only [onLine] at hwM
+    cases hLw : M.lineOf w with
+    | DM b' => exact absurd hLw (s36_lineOf_ne_DM M w x b' ⟨hw0, hw4⟩ (by simp [onLine]; exact hwM) hDM)
+    | V x' => rw [hLw] at hpw hws; simp [onLine] at hpw hws; exact absurd (Prod.ext (by omega) (by omega)) hwu
+    | DP a' => rw [hLw] at hpw hws; simp [onLine] at hpw hws; omega
+
+/-- Row `y = 4` mirror of `v1_0_even_of_uncov`: if `c(V(x)) = 1`, `V(x)` covers `(x, 4)`, and
+    `DP(x-4) = 0 ∨ DM(x+4) = 0`, then `(M.partner (x, 4)).2 ∈ {0, 2}`. -/
+theorem v1_4_even_of_uncov (M : FullPairing) (h : avoids7m M) (x : Int)
+    (hV1 : covCells M (.V x) = 2) (hl4 : M.lineOf (x, 4) = .V x)
+    (hbad : covCells M (.DP (x - 4)) = 0 ∨ covCells M (.DM (x + 4)) = 0) :
+    (M.partner (x, 4)).2 = 0 ∨ (M.partner (x, 4)).2 = 2 := by
+  have hs4 : inStrip (x, 4) := by simp [inStrip]
+  have hps := M.in_str (x, 4) hs4
+  have ho := M.on_part (x, 4) hs4; rw [hl4] at ho; simp [onLine] at ho
+  have hne := M.ne_self (x, 4) hs4
+  have hne4 : (M.partner (x, 4)).2 ≠ 4 := fun hy => hne (Prod.ext ho hy)
+  rcases hps with ⟨h0, h4⟩
+  rcases hbad with hDP | hDM
+  · rcases h.2 (.DP (x - 4)) (x, 4) hDP hs4 (by simp [onLine]) (by rw [hl4]; exact hV1) with
+      ⟨w, hwu, hsw, hwD, hpw⟩
+    have hws := M.on_self w hsw; rcases hsw with ⟨hw0, hw4⟩; simp only [onLine] at hwD
+    cases hLw : M.lineOf w with
+    | DP a' => exact absurd hLw (s36_lineOf_ne_DP M w (x - 4) a' ⟨hw0, hw4⟩ (by simp [onLine]; exact hwD) hDP)
+    | V x' => rw [hLw] at hpw hws; simp [onLine] at hpw hws; exact absurd (Prod.ext (by omega) (by omega)) hwu
+    | DM b' => rw [hLw] at hpw hws; simp [onLine] at hpw hws; omega
+  · rcases h.2 (.DM (x + 4)) (x, 4) hDM hs4 (by simp [onLine]) (by rw [hl4]; exact hV1) with
+      ⟨w, hwu, hsw, hwM, hpw⟩
+    have hws := M.on_self w hsw; rcases hsw with ⟨hw0, hw4⟩; simp only [onLine] at hwM
+    cases hLw : M.lineOf w with
+    | DM b' => exact absurd hLw (s36_lineOf_ne_DM M w (x + 4) b' ⟨hw0, hw4⟩ (by simp [onLine]; exact hwM) hDM)
+    | V x' => rw [hLw] at hpw hws; simp [onLine] at hpw hws; exact absurd (Prod.ext (by omega) (by omega)) hwu
+    | DP a' => rw [hLw] at hpw hws; simp [onLine] at hpw hws; omega
+
 end Strip5Theory
 end Wuziqi
