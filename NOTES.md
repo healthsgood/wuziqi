@@ -825,3 +825,32 @@
 1. **`d > 0` 全配对禁令**：利用 `dp0 = even, dm0 = odd, v2 = {2k}, v1 = {2k+1}` 奇偶解耦族检查 `P = 4` 全配对是否能逃过全部 7 手 `3+3+1` / `U₁ ∩ U₂` 绝杀（若不能，寻找纯双计数/局部禁令闭合无条件 `No_Full_Pairing_BLK4`；若能，测试其是否能抵抗 8–12 手进攻！）。
 2. **`T_M` 零泄漏泵形式化与击穿 `ASYMM_PURE closest` / `UNLIM_closest`**：尝试用 `T_M` 在空盘上直接打出针对 `ASYMM_C closest` / `ASYMM_PURE closest` 的完整 `4+[3,3]` 必胜序列。
 3. **对照防线与基准**：深入分析 `P_V2 + KILL_3_ANY (closest)` 与 `G_3(4)`（`k = 4, D = 8 = 2^3` 是否存在 `BlackWin` 树或必和策略）。
+
+### 6.22 交叉有向图无二环、`Δ(U) ≤ 2`、奇偶解耦全配对无周期禁令与 `ASYMM_C / PURE` 零泄漏泵（2026-12-29）
+
+*(新增 **12 条**纯内核定理已编入 [Strip5Theory.lean](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean) §34；全文件 `^theorem` 声明数 `120 → 132`；`lake build Wuziqi.Strip5Theory` **0 错误、0 警告、0 `sorry`、0 `native_decide`**，`#print axioms` 核验 11 条仅依赖 `[propext, Classical.choice, Quot.sound]`、`no_parity_decoupled_pairing` 仅依赖 `[propext]`。)*
+
+#### A. 纯 Lean 4 内核定理（§34，全部无搜索、无周期假设）
+1. **任意配对的交叉有向图与未覆盖线度数上限**：
+   - [`two_lines_unique_inter`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L3372)：任意两条互异直线至多交于一格。
+   - [`no_mutual_cross`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L3381)：任意匹配下，未覆盖线 `U` 上两个不同格不能互相交叉对方配对线（彻底消灭交叉有向图中的 2-环）。
+   - [`uncov_line_unique_inter_target`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L3387)：对任意未覆盖线 `U₁`、格 `u ∈ U₁` 及其配对点 `pu ∉ U₁`（共线 `Lu ≠ U₁`），`pu` 至多落在一条与 `U₁` 相交的直线 `U₂ ≠ U₁, Lu` 上；从而 $\sum_{U_2\cap U_1\ne\emptyset,\, c(U_2)=0} e(U_1,U_2)\le 5$，逼出任何逃过 7 手 `DOUBLE-4` 的配对必满足 **`Δ(U_graph) ≤ 2`**。
+2. **奇偶解耦无限全配对家族的无周期完全禁令**（`c(DP(2k))=0, c(DM(2k+1))=0, c(V(2k))=2, c(V(2k+1))=1`，零周期假设，覆盖任意 `z : ℤ → {0..4}`）：
+   - [`pd_no_z0`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L3417)、[`pd_no_z4`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L3442)：`z(2k) = 0`（在 `DP(2k)`）与 `z(2k) = 4`（在 `DP(2k-4)`）均直接 `cross = 0`。
+   - [`pd_no_z2`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L3468)：在 `DP(2k-2)` 及邻线 `DP(2k) / DP(2k-4)` 上消除 `z(2k) = 2`（注：局部 `DP(0)` 上存在 6 组解，邻线交叉与匹配单射性立即封闭）。
+   - [`pd_no_dm_11`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L3673)、[`pd_no_dm_33`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L3773)：在 `DM(2k+1)` 本线上分别排除 `(z(2k-2), z(2k)) = (1,1)` 与 `(3,3)`（此前经 Lean 内核查出并补全了 `hc1` / `hc3` 交叉前提！）。
+   - [`no_parity_decoupled_pairing`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L3870)：仅依赖 `[propext]`——在 `z(k) ∈ {1, 3}` 且禁 `(3,1), (1,1), (3,3)` 下，任意连续 3 个偶列立即矛盾！
+3. **`ASYMM_C` 与 `ASYMM_PURE` 的零泄漏诱饵泵机制**：
+   - [`decoy_D1D1_ASYMM_C`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L3901)：空盘 3 手 `[(0,0),(6,4),(5,1)]` 对 `ASYMM_C` 应手 `[(-1,1),(4,4),(4,2)]` 在 `(7,3)` 留下 `[DP(4)=1, DM(10)=1]`（键 **`(4,4,2,2)`**），严格压制全盘任意 `D2` `(4,4,1,1)`、`V2` `(2,4,0,1)` 或 `[V1,D1]` `(2,4,1,2)`。
+   - [`Alt4_unbounded_c11_ASYMM_PURE`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L3919)、[`asymmPure_V2_beats_D1D1`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L3969)：对一切 `K : ℕ`，空盘 `B(4k,2), B(4k,4)` vs `W(4k-1,1), W(4k,3)` 合法、全部 `DP(4k-4)` 与 `DM(4k+2)` 零白子存活，并产生 **`2(K-1)`** 个互异空 `[D1, D1]` 格（且 `W_V(2) = 4 > 2 = W_D(1)+W_D(1) > 1 = W_D(1)` 揭示 `ASYMM_PURE` 的 `V=2` 抢吃盲点）。
+
+#### B. 轻量单核实验现象与手推新引理（非 Lean 证明，均 `< 2 min` 且已清 `/tmp`）
+- **周期 4 奇偶解耦与随机 `P = 4` 全配对**：全部 `1,800/1,800` 个 `P = 4` `dp0=even, dm0=odd, v2={2k}, v1={2k+1}` 配对 `survivors = 0`；随机采样 `8,355` 个一般 `P = 4` 全配对 `best fails = 4`（且最优均退化到已被 §33 排除的 `n2 = 0`；`n2 ≥ 1` 最优 `fails = 12`）。
+- **手推新组合定理（待 §35 形式化）**：对任意 `P ≥ 1`、`d ≥ 1`、`k ≥ 2d + 1` 与非空 `A, B ⊆ ℤ/Pℤ`，若 `k`-正则二部平移图（边 `(a, a+j)`, `0 ≤ j < k`）满足 `Δ(G[A ∪ B]) ≤ d`，则 **`|A| + |B| ≤ P`**（即 `|A| ≤ |B^c|`；经 `P = 5..30` 检验全部紧致 `= P`，`P = 5` 为 `4`；而 `d = 2, k = 4, P = 6` 取 `A={0,1,2}, B={0,1,4,5}` 得 `7 > 6`，故 `k = 2d+1` 尖锐！）。证明思路：记 `S = {i : a_{i+d} - a_i ≥ k}`，`U = {a_{i+d} : i ∉ S}`，对 `S` 的每个极大连续块取间隔 `d` 的不相交长度-`k` 区间即可得 `|B^c \ U| ≥ |S|`。注：三部图 `V_0 ∪ DP_0 ∪ DM_0` 上 `Δ ≤ 2` 在 `P = 12` 可达 `13/12 P`（`V={1,2,10,11}, DP={3,5}, DM={0,4,6,7,8,9,10}`），故闭合一般 `d > 0` 全配对禁令仍需结合 `cross = 0` / `e ≥ 2` / `no_mutual_cross`。
+- **`T_18` 零泄漏与 `Alt4/Alt3` 实测**：`T_18` 在 `ASYMM_C`（`d=20`）与 `ASYMM_PURE`（`d=16`）均打出 `c32 = 1, mp2 = 3, ms = 5`；`Alt4_(2,4)`（`K=14`，`28` 手）初始 `c11 = 27, n2 = 0`，`Alt3_(2,0)`（`K=14`，`28` 手）初始 `c11 = 25, n2 = 0`，但在 `bw=120..180` 束下暂未打出 `c32`（`Alt3` 达 `n3=2, n2=8, mp2=2`）。`D2_sp5 = {(5k,0),(5k+1,1)}` 在单个 `[D1,D1]` 诱饵下 `max_key=(4,4,1,1) < (4,4,2,2)`，但连续建第二个诱饵的 `sc=2` 回合会回吃旧 `D2_sp5`（`sc=4`）。
+- **`G_3(4)` 精确探测**：`1.B(0,1)` 对 `1.W = PASS` 在深度 `ply ≤ 6`（`≤ 7` 手黑棋，`164,689` 节点，`bcap=14`）及任意 2 个免费黑子 + 2 个 `PASS`（`ply ≤ 4`）均未找到必胜树。
+
+#### C. 开放问题与下一步纯理论路线
+1. **§35 形式化 `shift_k_deg_d_bound`**：将已手推完备的 `|A| + |B| ≤ P`（先落 `d=1, k=3` 与 `d=2, k=5`）写入 Lean 4，并把 `dp_0 + dm_0 ≤ 1.0 N`、`v_0 + dp_0 ≤ 1.0 N`、`v_0 + dm_0 ≤ 1.0 N` 耦合到 `G_3(5)` 一般 `d > 0` 全配对禁令。
+2. **`G_3(5)` `ASYMM_PURE` / `UNLIM_closest` 定案**：利用 `Alt4` / `T_M` 的零泄漏 `DP/DM` 网格构造可验证的 `4+[3,3]` 必胜序列，或探索为何 `W_V(1)=0` 搭配 `W_V(2) < 2 W_D(1)`（修正 `ASYMM_PURE` 抢吃盲点）能形成更干净的局部不变量。
+3. **对照**：进一步检查 `P_V2 + KILL_3_ANY (closest)` 的理论边界与 `G_3(4)` `Draw` / `BlackWin` 归属。

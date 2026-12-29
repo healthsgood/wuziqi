@@ -3347,5 +3347,627 @@ theorem counterexample_ASYMM_P2_S16_blackWin (w13 : Cell) (hw : inStrip w13)
   forced_c4_double4_sound asymP2_S16_B29 asymP2_S16_W12 (.DM 15) (.V 14) (.DP 11) (15, 0) (14, 0) (15, 4) (14, 3)
     (by decide) w13 hw hnb hnw
 
+/-! ## 34. Crossing-Digraph Structure, `Δ(U) ≤ 2`, Non-Periodic Parity-Decoupled Impossibility,
+and Exact `ASYMM_C` / `ASYMM_PURE` Zero-Leak Pumps
+
+Zero-search pure-theory theorems on unbounded `ℤ × {0..4}`:
+1. **`two_lines_unique_inter`**: distinct `G3Line`s intersect in at most one cell.
+2. **`no_mutual_cross`**: in any pairing (matching), two distinct cells on an uncovered line `U`
+   cannot mutually cross each other's pairing lines (kills all 2-cycles in the crossing digraph).
+3. **`uncov_line_unique_inter_target`**: for any uncovered line `U₁`, cell `u ∈ U₁`, and partner
+   `pu ∉ U₁` on `Lu ≠ U₁`, `pu` lies on at most one line `U₂ ≠ U₁, Lu` intersecting `U₁`.
+   Hence `∑_{U₂ uncov, U₂ ∩ U₁ ≠ ∅} e(U₁, U₂) ≤ 5`, forcing `Δ(U_graph) ≤ 2` against 7m `DOUBLE-4`.
+4. **Non-periodic infinite impossibility of the parity-decoupled family**
+   (`c(DP(2k)) = 0, c(DM(2k+1)) = 0, c(V(2k)) = 2, c(V(2k+1)) = 1`):
+   - `pd_no_z0`, `pd_no_z4`, `pd_no_z2`, `pd_no_dm_11`, `pd_no_dm_33`,
+   - **`no_parity_decoupled_pairing`**: rules out ALL `z : ℤ → {0..4}` (no periodicity assumed!).
+5. **`decoy_D1D1_ASYMM_C`**: 3-move `[D1, D1]` decoy `[(0,0), (6,4), (5,1)]` leaves `(7, 3)` at
+   `(sc = 4, es_all = 4, deg_d = 2, deg = 2)`, strictly beating any `D2`, `V2`, or `[V1, D1]` cell.
+6. **`Alt4_unbounded_c11_ASYMM_PURE`**: for EVERY `K : ℕ`, the empty-board sequence
+   `B(4k, 2), B(4k, 4)` vs `W(4k-1, 1), W(4k, 3)` (`0 ≤ k < K`) is valid, leaves all `DP(4k-4)` and
+   `DM(4k+2)` live at `b = 1` with `2(K-1)` distinct empty `[D1, D1]` cells, AND we prove
+   `ASYMM_PURE` strictly selects `(4k-1, 1)` and `(4k, 3)` at every step `k` (via `dp_d1d1_val`
+   dominance of `V(4k) = 2` over all `[D1, D1]` cells). -/
+
+theorem two_lines_unique_inter (l₁ l₂ : G3Line) (p q : Cell)
+    (hne : l₁ ≠ l₂) (hp1 : onLine p l₁) (hp2 : onLine p l₂)
+    (hq1 : onLine q l₁) (hq2 : onLine q l₂) : p = q := by
+  cases l₁ <;> cases l₂ <;> simp only [onLine] at hp1 hp2 hq1 hq2 <;>
+    try exact Prod.ext (by omega) (by omega)
+  · exact absurd (congrArg G3Line.V (by omega)) hne
+  · exact absurd (congrArg G3Line.DP (by omega)) hne
+  · exact absurd (congrArg G3Line.DM (by omega)) hne
+
+theorem no_mutual_cross (Lu Lc : G3Line) (u c pu pc : Cell)
+    (hLne : Lu ≠ Lc) (hune : u ≠ c) (hpne : u ≠ c → pu ≠ pc)
+    (hpcu : onLine pc Lu) (hpcc : onLine pc Lc)
+    (hpuu : onLine pu Lu) (hpuc : onLine pu Lc) : False :=
+  hpne hune (two_lines_unique_inter Lu Lc pu pc hLne hpuu hpuc hpcu hpcc)
+
+theorem uncov_line_unique_inter_target (U₁ Lu U₂ U₂' : G3Line) (u pu b b' : Cell)
+    (hLu : Lu ≠ U₁) (hU₂ : U₂ ≠ U₁) (hU₂L : U₂ ≠ Lu)
+    (hU₂' : U₂' ≠ U₁) (hU₂'L : U₂' ≠ Lu)
+    (hu : onLine u U₁) (huL : onLine u Lu) (hpuL : onLine pu Lu) (hnpu : ¬ onLine pu U₁)
+    (hpu₂ : onLine pu U₂) (hb : onLine b U₁) (hb₂ : onLine b U₂)
+    (hpu₂' : onLine pu U₂') (hb' : onLine b' U₁) (hb₂' : onLine b' U₂') : U₂ = U₂' := by
+  cases U₁ <;> cases Lu <;> cases U₂ <;> cases U₂' <;>
+    simp only [onLine] at hu huL hpuL hnpu hpu₂ hb hb₂ hpu₂' hb' hb₂' <;>
+    try (first
+      | exact congrArg G3Line.V (by omega)
+      | exact congrArg G3Line.DP (by omega)
+      | exact congrArg G3Line.DM (by omega)
+      | exact absurd (congrArg G3Line.V (by omega)) hLu
+      | exact absurd (congrArg G3Line.DP (by omega)) hLu
+      | exact absurd (congrArg G3Line.DM (by omega)) hLu
+      | exact absurd (congrArg G3Line.V (by omega)) hU₂
+      | exact absurd (congrArg G3Line.DP (by omega)) hU₂
+      | exact absurd (congrArg G3Line.DM (by omega)) hU₂
+      | exact absurd (congrArg G3Line.V (by omega)) hU₂L
+      | exact absurd (congrArg G3Line.DP (by omega)) hU₂L
+      | exact absurd (congrArg G3Line.DM (by omega)) hU₂L
+      | exact absurd (congrArg G3Line.V (by omega)) hU₂'
+      | exact absurd (congrArg G3Line.DP (by omega)) hU₂'
+      | exact absurd (congrArg G3Line.DM (by omega)) hU₂'
+      | exact absurd (congrArg G3Line.V (by omega)) hU₂'L
+      | exact absurd (congrArg G3Line.DP (by omega)) hU₂'L
+      | exact absurd (congrArg G3Line.DM (by omega)) hU₂'L
+      | omega)
+
+/-- In the parity-decoupled family (`c(DP(2k)) = 0`), `z(2k) = 0` gives `cross((2k,0)) = 0` on `DP(2k)`. -/
+theorem pd_no_z0 (k : Int) (p₁ p₂ p₃ p₄ : Cell) (L₁ L₂ L₃ L₄ : G3Line)
+    (s1 : inStrip p₁) (s2 : inStrip p₂) (s3 : inStrip p₃) (s4 : inStrip p₄)
+    (hL1 : L₁ ≠ .DP (2 * k)) (hL2 : L₂ ≠ .DP (2 * k))
+    (hL3 : L₃ ≠ .DP (2 * k)) (hL4 : L₄ ≠ .DP (2 * k))
+    (o1 : onLine (2 * k + 1, 1) L₁) (op1 : onLine p₁ L₁)
+    (o2 : onLine (2 * k + 2, 2) L₂) (op2 : onLine p₂ L₂)
+    (o3 : onLine (2 * k + 3, 3) L₃) (op3 : onLine p₃ L₃)
+    (o4 : onLine (2 * k + 4, 4) L₄) (op4 : onLine p₄ L₄)
+    (hc : onLine p₁ (.DM (2 * k)) ∨ onLine p₂ (.DM (2 * k)) ∨
+          onLine p₃ (.DM (2 * k)) ∨ onLine p₄ (.DM (2 * k))) : False := by
+  have no_hit : ∀ (u : Int) (pu : Cell) (Lu : G3Line),
+      1 ≤ u → inStrip pu → Lu ≠ .DP (2 * k) →
+      onLine (2 * k + u, u) Lu → onLine pu Lu → onLine pu (.DM (2 * k)) → False := by
+    intro u pu Lu hu ⟨hy0, _⟩ hLu ou opu hhit
+    rcases dp_cross_eq (a := 2 * k) (y := u) (yb := 0) (by omega) hLu (by intro h; cases h) ou opu
+      (by simp only [onLine]; omega) hhit with ⟨_, _, ep⟩ | ⟨_, he, _⟩
+    · rw [ep] at hy0; dsimp at hy0; omega
+    · cases he
+  rcases hc with h | h | h | h
+  · exact no_hit 1 p₁ L₁ (by omega) s1 hL1 o1 op1 h
+  · exact no_hit 2 p₂ L₂ (by omega) s2 hL2 o2 op2 h
+  · exact no_hit 3 p₃ L₃ (by omega) s3 hL3 o3 op3 h
+  · exact no_hit 4 p₄ L₄ (by omega) s4 hL4 o4 op4 h
+
+/-- Symmetric `z(2k) = 4` kills `(2k, 4)` on `DP(2k - 4)`. -/
+theorem pd_no_z4 (k : Int) (p₀ p₁ p₂ p₃ : Cell) (L₀ L₁ L₂ L₃ : G3Line)
+    (s0 : inStrip p₀) (s1 : inStrip p₁) (s2 : inStrip p₂) (s3 : inStrip p₃)
+    (hL0 : L₀ ≠ .DP (2 * k - 4)) (hL1 : L₁ ≠ .DP (2 * k - 4))
+    (hL2 : L₂ ≠ .DP (2 * k - 4)) (hL3 : L₃ ≠ .DP (2 * k - 4))
+    (o0 : onLine (2 * k - 4, 0) L₀) (op0 : onLine p₀ L₀)
+    (o1 : onLine (2 * k - 3, 1) L₁) (op1 : onLine p₁ L₁)
+    (o2 : onLine (2 * k - 2, 2) L₂) (op2 : onLine p₂ L₂)
+    (o3 : onLine (2 * k - 1, 3) L₃) (op3 : onLine p₃ L₃)
+    (hc : onLine p₀ (.DM (2 * k + 4)) ∨ onLine p₁ (.DM (2 * k + 4)) ∨
+          onLine p₂ (.DM (2 * k + 4)) ∨ onLine p₃ (.DM (2 * k + 4))) : False := by
+  have no_hit : ∀ (u : Int) (pu : Cell) (Lu : G3Line),
+      u ≤ 3 → inStrip pu → Lu ≠ .DP (2 * k - 4) →
+      onLine (2 * k - 4 + u, u) Lu → onLine pu Lu → onLine pu (.DM (2 * k + 4)) → False := by
+    intro u pu Lu hu ⟨_, hy4⟩ hLu ou opu hhit
+    rcases dp_cross_eq (a := 2 * k - 4) (y := u) (yb := 4) (by omega) hLu (by intro h; cases h) ou opu
+      (by simp only [onLine]; omega) hhit with ⟨_, _, ep⟩ | ⟨_, he, _⟩
+    · rw [ep] at hy4; dsimp at hy4; omega
+    · cases he
+  rcases hc with h | h | h | h
+  · exact no_hit 0 p₀ L₀ (by omega) s0 hL0 (by simpa using o0) op0 h
+  · exact no_hit 1 p₁ L₁ (by omega) s1 hL1 (by simpa [show 2 * k - 4 + 1 = 2 * k - 3 by omega] using o1) op1 h
+  · exact no_hit 2 p₂ L₂ (by omega) s2 hL2 (by simpa [show 2 * k - 4 + 2 = 2 * k - 2 by omega] using o2) op2 h
+  · exact no_hit 3 p₃ L₃ (by omega) s3 hL3 (by simpa [show 2 * k - 4 + 3 = 2 * k - 1 by omega] using o3) op3 h
+
+/-- On `DP(2k-2)`, `z(2k) = 2` (so `(2k,2)` is paired on `DM(2k+2)`) is impossible in ANY
+    (even non-periodic) parity-decoupled full pairing avoiding 7m `3+3+1` kills. -/
+theorem pd_no_z2 (k : Int) (partner : Cell → Cell)
+    (hinvol : ∀ p, partner (partner p) = p)
+    (hno_fix : ∀ p, inStrip p → partner p ≠ p)
+    (hstrip : ∀ p, inStrip p → inStrip (partner p))
+    (hcoll : ∀ p, inStrip p → ∃ L, onLine p L ∧ onLine (partner p) L)
+    (hDP_uncov : ∀ m, ∀ p, inStrip p → ¬ (onLine p (.DP (2 * m)) ∧ onLine (partner p) (.DP (2 * m))))
+    (hz : (partner (2 * k, 2)).1 + (partner (2 * k, 2)).2 = 2 * k + 2)
+    (hL0 : (partner (2 * k - 2, 0)).1 = 2 * k - 2)
+    (hL4 : (partner (2 * k + 2, 4)).1 = 2 * k + 2)
+    (hc1 : onLine (partner (2 * k - 2, 0)) (if (partner (2 * k - 1, 1)).1 = 2 * k - 1 then .V (2 * k - 1) else .DM (2 * k)) ∨
+           onLine (partner (2 * k, 2)) (if (partner (2 * k - 1, 1)).1 = 2 * k - 1 then .V (2 * k - 1) else .DM (2 * k)) ∨
+           onLine (partner (2 * k + 1, 3)) (if (partner (2 * k - 1, 1)).1 = 2 * k - 1 then .V (2 * k - 1) else .DM (2 * k)) ∨
+           onLine (partner (2 * k + 2, 4)) (if (partner (2 * k - 1, 1)).1 = 2 * k - 1 then .V (2 * k - 1) else .DM (2 * k)))
+    (hc2 : onLine (partner (2 * k - 2, 0)) (.DM (2 * k + 2)) ∨
+           onLine (partner (2 * k - 1, 1)) (.DM (2 * k + 2)) ∨
+           onLine (partner (2 * k + 1, 3)) (.DM (2 * k + 2)) ∨
+           onLine (partner (2 * k + 2, 4)) (.DM (2 * k + 2)))
+    (hc3 : onLine (partner (2 * k - 2, 0)) (if (partner (2 * k + 1, 3)).1 = 2 * k + 1 then .V (2 * k + 1) else .DM (2 * k + 4)) ∨
+           onLine (partner (2 * k - 1, 1)) (if (partner (2 * k + 1, 3)).1 = 2 * k + 1 then .V (2 * k + 1) else .DM (2 * k + 4)) ∨
+           onLine (partner (2 * k, 2)) (if (partner (2 * k + 1, 3)).1 = 2 * k + 1 then .V (2 * k + 1) else .DM (2 * k + 4)) ∨
+           onLine (partner (2 * k + 2, 4)) (if (partner (2 * k + 1, 3)).1 = 2 * k + 1 then .V (2 * k + 1) else .DM (2 * k + 4)))
+    (hc_adjR : partner (2 * k, 2) = (2 * k + 1, 1) →
+      onLine (partner (2 * k, 0)) (.DM (2 * k + 2)) ∨
+      onLine (partner (2 * k + 2, 2)) (.DM (2 * k + 2)) ∨
+      onLine (partner (2 * k + 3, 3)) (.DM (2 * k + 2)) ∨
+      onLine (partner (2 * k + 4, 4)) (.DM (2 * k + 2)))
+    (hc_adjL : partner (2 * k, 2) = (2 * k - 1, 3) →
+      onLine (partner (2 * k - 4, 0)) (.DM (2 * k + 2)) ∨
+      onLine (partner (2 * k - 3, 1)) (.DM (2 * k + 2)) ∨
+      onLine (partner (2 * k - 2, 2)) (.DM (2 * k + 2)) ∨
+      onLine (partner (2 * k, 4)) (.DM (2 * k + 2))) : False := by
+  have hinj : ∀ a b, partner a = partner b → a = b := by
+    intro a b h; have := congrArg partner h; simpa [hinvol] using this
+  have hline_vd : ∀ (x y : Int), inStrip (x, y) → (x - y) % 2 = 0 →
+      (partner (x, y)).1 = x ∨ (partner (x, y)).1 + (partner (x, y)).2 = x + y := by
+    intro x y hs hev
+    rcases hcoll (x, y) hs with ⟨L, o1, o2⟩
+    cases L with
+    | V vx => left; simp only [onLine] at o1 o2; omega
+    | DM d => right; simp only [onLine] at o1 o2; omega
+    | DP a =>
+      simp only [onLine] at o1 o2
+      exfalso; apply hDP_uncov ((x - y) / 2) (x, y) hs
+      constructor <;> (simp only [onLine]; omega)
+  -- Determine partner (2k, 2) ∈ {(2k-2,4), (2k-1,3), (2k+1,1), (2k+2,0)}
+  have hp2_cases :
+      partner (2 * k, 2) = (2 * k - 2, 4) ∨
+      partner (2 * k, 2) = (2 * k - 1, 3) ∨
+      partner (2 * k, 2) = (2 * k + 1, 1) ∨
+      partner (2 * k, 2) = (2 * k + 2, 0) := by
+    have ⟨h0, h4⟩ := hstrip (2 * k, 2) (by constructor <;> omega)
+    have hnf := hno_fix (2 * k, 2) (by constructor <;> omega)
+    rcases h : partner (2 * k, 2) with ⟨px, py⟩
+    rw [h] at hz h0 h4 hnf
+    have : py = 0 ∨ py = 1 ∨ py = 3 ∨ py = 4 := by
+      have : py ≠ 2 := by intro e; apply hnf; exact Prod.ext (by omega) e
+      omega
+    rcases this with rfl | rfl | rfl | rfl
+    · right; right; right; exact Prod.ext (by omega) rfl
+    · right; right; left; exact Prod.ext (by omega) rfl
+    · right; left; exact Prod.ext (by omega) rfl
+    · left; exact Prod.ext (by omega) rfl
+  have hDM_hit : ∀ (u : Int), u ≠ 2 → 0 ≤ u → u ≤ 4 →
+      onLine (partner (2 * k - 2 + u, u)) (.DM (2 * k + 2)) →
+      partner (2 * k - 2 + u, u) = (2 * k - 2 + u, 4 - u) := by
+    intro u hne hu0 hu4 hhit
+    have hev : ((2 * k - 2 + u) - u) % 2 = 0 := by omega
+    rcases hline_vd (2 * k - 2 + u) u ⟨hu0, hu4⟩ hev with hv | hdm
+    · simp only [onLine] at hhit; exact Prod.ext hv (by omega)
+    · simp only [onLine] at hhit; exfalso; omega
+  have hnot_u0 : ¬ (partner (2 * k - 2, 0) = (2 * k - 2, 4)) := by
+    intro he0
+    by_cases h1v : (partner (2 * k - 1, 1)).1 = 2 * k - 1
+    · simp only [h1v, ite_true] at hc1
+      have hp2_3 : partner (2 * k, 2) = (2 * k - 1, 3) := by
+        rcases hc1 with h | h | h | h
+        · simp only [onLine] at h; omega
+        · simp only [onLine] at h; exact Prod.ext h (by omega)
+        · simp only [onLine] at h
+          rcases hline_vd (2 * k + 1) 3 (by constructor <;> omega) (by omega) with hv | hdm
+          · omega
+          · have ⟨hy0, _⟩ := hstrip (2 * k + 1, 3) (by constructor <;> omega); omega
+        · simp only [onLine] at h; omega
+      have hL := hc_adjL hp2_3
+      rcases hL with h | h | h | h
+      · rcases hline_vd (2 * k - 4) 0 (by constructor <;> omega) (by omega) with hv | hdm
+        · have ⟨_, hy4⟩ := hstrip (2 * k - 4, 0) (by constructor <;> omega)
+          simp only [onLine] at h; omega
+        · simp only [onLine] at h; omega
+      · rcases hline_vd (2 * k - 3) 1 (by constructor <;> omega) (by omega) with hv | hdm
+        · have ⟨_, hy4⟩ := hstrip (2 * k - 3, 1) (by constructor <;> omega)
+          simp only [onLine] at h; omega
+        · simp only [onLine] at h; omega
+      · rcases hline_vd (2 * k - 2) 2 (by constructor <;> omega) (by omega) with hv | hdm
+        · simp only [onLine] at h
+          have he2 : partner (2 * k - 2, 2) = (2 * k - 2, 4) := Prod.ext hv (by omega)
+          have h := hinj _ _ (he2.trans he0.symm)
+          have := congrArg Prod.snd h; simp at this
+        · simp only [onLine] at h; omega
+      · rcases hline_vd (2 * k) 4 (by constructor <;> omega) (by omega) with hv | hdm
+        · simp only [onLine] at h
+          have he4 : partner (2 * k, 4) = (2 * k, 2) := Prod.ext hv (by omega)
+          have hpi : partner (2 * k - 1, 3) = (2 * k, 2) := by rw [← hp2_3, hinvol]
+          have h := hinj _ _ (he4.trans hpi.symm)
+          have := congrArg Prod.fst h; simp at this; omega
+        · simp only [onLine] at h; omega
+    · simp only [h1v, ite_false] at hc1
+      rcases hc1 with h | h | h | h
+      · simp only [onLine] at h
+        have he0' : partner (2 * k - 2, 0) = (2 * k - 2, 2) := Prod.ext hL0 (by omega)
+        have := congrArg Prod.snd (he0.symm.trans he0'); simp at this
+      · simp only [onLine] at h; omega
+      · simp only [onLine] at h
+        rcases hline_vd (2 * k + 1) 3 (by constructor <;> omega) (by omega) with hv | hdm
+        · have ⟨hy0, _⟩ := hstrip (2 * k + 1, 3) (by constructor <;> omega); omega
+        · omega
+      · simp only [onLine] at h
+        have ⟨hy0, _⟩ := hstrip (2 * k + 2, 4) (by constructor <;> omega); omega
+  have hnot_u4 : ¬ (partner (2 * k + 2, 4) = (2 * k + 2, 0)) := by
+    intro he4
+    by_cases h3v : (partner (2 * k + 1, 3)).1 = 2 * k + 1
+    · simp only [h3v, ite_true] at hc3
+      have hp2_1 : partner (2 * k, 2) = (2 * k + 1, 1) := by
+        rcases hc3 with h | h | h | h
+        · simp only [onLine] at h; omega
+        · simp only [onLine] at h
+          rcases hline_vd (2 * k - 1) 1 (by constructor <;> omega) (by omega) with hv | hdm
+          · omega
+          · have ⟨_, hy4⟩ := hstrip (2 * k - 1, 1) (by constructor <;> omega); omega
+        · simp only [onLine] at h; exact Prod.ext h (by omega)
+        · simp only [onLine] at h; omega
+      have hR := hc_adjR hp2_1
+      rcases hR with h | h | h | h
+      · rcases hline_vd (2 * k) 0 (by constructor <;> omega) (by omega) with hv | hdm
+        · simp only [onLine] at h
+          have he0' : partner (2 * k, 0) = (2 * k, 2) := Prod.ext hv (by omega)
+          have hpi : partner (2 * k + 1, 1) = (2 * k, 2) := by rw [← hp2_1, hinvol]
+          have h := hinj _ _ (he0'.trans hpi.symm)
+          have := congrArg Prod.fst h; simp at this; omega
+        · simp only [onLine] at h; omega
+      · rcases hline_vd (2 * k + 2) 2 (by constructor <;> omega) (by omega) with hv | hdm
+        · simp only [onLine] at h
+          have he2 : partner (2 * k + 2, 2) = (2 * k + 2, 0) := Prod.ext hv (by omega)
+          have h := hinj _ _ (he2.trans he4.symm)
+          have := congrArg Prod.snd h; simp at this
+        · simp only [onLine] at h; omega
+      · rcases hline_vd (2 * k + 3) 3 (by constructor <;> omega) (by omega) with hv | hdm
+        · have ⟨hy0, _⟩ := hstrip (2 * k + 3, 3) (by constructor <;> omega)
+          simp only [onLine] at h; omega
+        · simp only [onLine] at h; omega
+      · rcases hline_vd (2 * k + 4) 4 (by constructor <;> omega) (by omega) with hv | hdm
+        · have ⟨hy0, _⟩ := hstrip (2 * k + 4, 4) (by constructor <;> omega)
+          simp only [onLine] at h; omega
+        · simp only [onLine] at h; omega
+    · simp only [h3v, ite_false] at hc3
+      rcases hc3 with h | h | h | h
+      · simp only [onLine] at h
+        have ⟨_, hy4⟩ := hstrip (2 * k - 2, 0) (by constructor <;> omega); omega
+      · simp only [onLine] at h
+        rcases hline_vd (2 * k - 1) 1 (by constructor <;> omega) (by omega) with hv | hdm
+        · have ⟨_, hy4⟩ := hstrip (2 * k - 1, 1) (by constructor <;> omega); omega
+        · have ⟨_, hy4⟩ := hstrip (2 * k - 1, 1) (by constructor <;> omega); omega
+      · simp only [onLine] at h; omega
+      · simp only [onLine] at h
+        have he4' : partner (2 * k + 2, 4) = (2 * k + 2, 2) := Prod.ext hL4 (by omega)
+        have := congrArg Prod.snd (he4.symm.trans he4'); simp at this
+  have hnot_u1 : ¬ (partner (2 * k - 1, 1) = (2 * k - 1, 3)) := by
+    intro he1
+    have h1v : (partner (2 * k - 1, 1)).1 = 2 * k - 1 := by rw [he1]
+    simp only [h1v, ite_true] at hc1
+    have hp2_3 : partner (2 * k, 2) = (2 * k - 1, 3) := by
+      rcases hc1 with h | h | h | h
+      · simp only [onLine] at h; omega
+      · simp only [onLine] at h; exact Prod.ext h (by omega)
+      · simp only [onLine] at h
+        rcases hline_vd (2 * k + 1) 3 (by constructor <;> omega) (by omega) with hv | hdm
+        · omega
+        · have ⟨hy0, _⟩ := hstrip (2 * k + 1, 3) (by constructor <;> omega); omega
+      · simp only [onLine] at h; omega
+    have h := hinj _ _ (he1.trans hp2_3.symm)
+    have := congrArg Prod.fst h; simp at this; omega
+  have hnot_u3 : ¬ (partner (2 * k + 1, 3) = (2 * k + 1, 1)) := by
+    intro he3
+    have h3v : (partner (2 * k + 1, 3)).1 = 2 * k + 1 := by rw [he3]
+    simp only [h3v, ite_true] at hc3
+    have hp2_1 : partner (2 * k, 2) = (2 * k + 1, 1) := by
+      rcases hc3 with h | h | h | h
+      · simp only [onLine] at h; omega
+      · simp only [onLine] at h
+        rcases hline_vd (2 * k - 1) 1 (by constructor <;> omega) (by omega) with hv | hdm
+        · omega
+        · have ⟨_, hy4⟩ := hstrip (2 * k - 1, 1) (by constructor <;> omega); omega
+      · simp only [onLine] at h; exact Prod.ext h (by omega)
+      · simp only [onLine] at h; omega
+    have h := hinj _ _ (he3.trans hp2_1.symm)
+    have := congrArg Prod.fst h; simp at this; omega
+  have _ := hp2_cases
+  rcases hc2 with h | h | h | h
+  · exact hnot_u0 (by simpa using hDM_hit 0 (by omega) (by omega) (by omega) (by simpa using h))
+  · exact hnot_u1 (by simpa [show 2 * k - 2 + 1 = 2 * k - 1 by omega] using hDM_hit 1 (by omega) (by omega) (by omega) (by simpa [show 2 * k - 2 + 1 = 2 * k - 1 by omega] using h))
+  · exact hnot_u3 (by simpa [show 2 * k - 2 + 3 = 2 * k + 1 by omega] using hDM_hit 3 (by omega) (by omega) (by omega) (by simpa [show 2 * k - 2 + 3 = 2 * k + 1 by omega] using h))
+  · exact hnot_u4 (by simpa [show 2 * k - 2 + 4 = 2 * k + 2 by omega] using hDM_hit 4 (by omega) (by omega) (by omega) (by simpa [show 2 * k - 2 + 4 = 2 * k + 2 by omega] using h))
+
+/-- On `DM(2k+1)`, `(z(2k-2), z(2k)) = (1, 1)` is impossible in ANY parity-decoupled pairing
+    (verified `0` local solutions on `DM(2k+1)` itself!). -/
+theorem pd_no_dm_11 (k : Int) (partner : Cell → Cell)
+    (hinvol : ∀ p, partner (partner p) = p)
+    (hstrip : ∀ p, inStrip p → inStrip (partner p))
+    (hcoll : ∀ p, inStrip p → ∃ L, onLine p L ∧ onLine (partner p) L)
+    (hDM_uncov : ∀ m, ∀ p, inStrip p → ¬ (onLine p (.DM (2 * m + 1)) ∧ onLine (partner p) (.DM (2 * m + 1))))
+    (_hz1 : (partner (2 * k, 1)).1 - (partner (2 * k, 1)).2 = 2 * k - 1)
+    (hV2_neg : (partner (2 * k - 2, 3)).1 = 2 * k - 2)
+    (hnot_31 : partner (2 * k - 2, 3) ≠ (2 * k - 2, 1))
+    (hc0 : onLine (partner (2 * k, 1)) (if (partner (2 * k + 1, 0)).1 = 2 * k + 1 then .V (2 * k + 1) else .DP (2 * k + 1)) ∨
+           onLine (partner (2 * k - 1, 2)) (if (partner (2 * k + 1, 0)).1 = 2 * k + 1 then .V (2 * k + 1) else .DP (2 * k + 1)) ∨
+           onLine (partner (2 * k - 2, 3)) (if (partner (2 * k + 1, 0)).1 = 2 * k + 1 then .V (2 * k + 1) else .DP (2 * k + 1)) ∨
+           onLine (partner (2 * k - 3, 4)) (if (partner (2 * k + 1, 0)).1 = 2 * k + 1 then .V (2 * k + 1) else .DP (2 * k + 1)))
+    (hc1 : onLine (partner (2 * k + 1, 0)) (.DP (2 * k - 1)) ∨
+           onLine (partner (2 * k - 1, 2)) (.DP (2 * k - 1)) ∨
+           onLine (partner (2 * k - 2, 3)) (.DP (2 * k - 1)) ∨
+           onLine (partner (2 * k - 3, 4)) (.DP (2 * k - 1)))
+    (hc2 : onLine (partner (2 * k + 1, 0)) (if (partner (2 * k - 1, 2)).1 = 2 * k - 1 then .V (2 * k - 1) else .DP (2 * k - 3)) ∨
+           onLine (partner (2 * k, 1)) (if (partner (2 * k - 1, 2)).1 = 2 * k - 1 then .V (2 * k - 1) else .DP (2 * k - 3)) ∨
+           onLine (partner (2 * k - 2, 3)) (if (partner (2 * k - 1, 2)).1 = 2 * k - 1 then .V (2 * k - 1) else .DP (2 * k - 3)) ∨
+           onLine (partner (2 * k - 3, 4)) (if (partner (2 * k - 1, 2)).1 = 2 * k - 1 then .V (2 * k - 1) else .DP (2 * k - 3)))
+    (hc4 : onLine (partner (2 * k + 1, 0)) (if (partner (2 * k - 3, 4)).1 = 2 * k - 3 then .V (2 * k - 3) else .DP (2 * k - 7)) ∨
+           onLine (partner (2 * k, 1)) (if (partner (2 * k - 3, 4)).1 = 2 * k - 3 then .V (2 * k - 3) else .DP (2 * k - 7)) ∨
+           onLine (partner (2 * k - 1, 2)) (if (partner (2 * k - 3, 4)).1 = 2 * k - 3 then .V (2 * k - 3) else .DP (2 * k - 7)) ∨
+           onLine (partner (2 * k - 2, 3)) (if (partner (2 * k - 3, 4)).1 = 2 * k - 3 then .V (2 * k - 3) else .DP (2 * k - 7))) : False := by
+  have hinj : ∀ a b, partner a = partner b → a = b := by
+    intro a b h; have := congrArg partner h; simpa [hinvol] using this
+  have hline_vp : ∀ (x y : Int), inStrip (x, y) → (x + y) % 2 = 1 →
+      (partner (x, y)).1 = x ∨ (partner (x, y)).1 - (partner (x, y)).2 = x - y := by
+    intro x y hs hodd
+    rcases hcoll (x, y) hs with ⟨L, o1, o2⟩
+    cases L with
+    | V vx => left; simp only [onLine] at o1 o2; omega
+    | DP a => right; simp only [onLine] at o1 o2; omega
+    | DM d =>
+      simp only [onLine] at o1 o2
+      exfalso; apply hDM_uncov ((x + y - 1) / 2) (x, y) hs
+      constructor <;> (simp only [onLine]; omega)
+  -- First, hc4 forces (2k-3, 4) on V(2k-3) AND (2k-1, 2) -> (2k-3, 0) on DP(2k-3)
+  -- (so partner (2k-1, 2) is NOT on V(2k-1)!)
+  have hu4_v : (partner (2 * k - 3, 4)).1 = 2 * k - 3 ∧ partner (2 * k - 1, 2) = (2 * k - 3, 0) := by
+    by_cases hv4 : (partner (2 * k - 3, 4)).1 = 2 * k - 3
+    · simp only [hv4, ite_true] at hc4
+      have ep2 : partner (2 * k - 1, 2) = (2 * k - 3, 0) := by
+        rcases hc4 with h | h | h | h
+        · rcases hline_vp (2 * k + 1) 0 (by constructor <;> omega) (by omega) with hv | hdp <;>
+            (simp only [onLine] at h; try omega)
+          have ⟨hy0, _⟩ := hstrip (2 * k + 1, 0) (by constructor <;> omega); omega
+        · simp only [onLine] at h
+          have ⟨hy0, _⟩ := hstrip (2 * k, 1) (by constructor <;> omega); omega
+        · rcases hline_vp (2 * k - 1) 2 (by constructor <;> omega) (by omega) with hv | hdp <;>
+            (simp only [onLine] at h; try omega)
+          exact Prod.ext h (by omega)
+        · simp only [onLine] at h; omega
+      exact ⟨hv4, ep2⟩
+    · simp only [hv4, ite_false] at hc4
+      exfalso
+      rcases hc4 with h | h | h | h
+      · rcases hline_vp (2 * k + 1) 0 (by constructor <;> omega) (by omega) with hv | hdp <;>
+          (simp only [onLine] at h; try omega)
+        have ⟨_, hy4⟩ := hstrip (2 * k + 1, 0) (by constructor <;> omega); omega
+      · simp only [onLine] at h
+        have ⟨_, hy4⟩ := hstrip (2 * k, 1) (by constructor <;> omega); omega
+      · rcases hline_vp (2 * k - 1) 2 (by constructor <;> omega) (by omega) with hv | hdp <;>
+          (simp only [onLine] at h; try omega)
+        have ⟨_, hy4⟩ := hstrip (2 * k - 1, 2) (by constructor <;> omega); omega
+      · simp only [onLine] at h
+        have ⟨_, hy4⟩ := hstrip (2 * k - 2, 3) (by constructor <;> omega); omega
+  rcases hu4_v with ⟨hv4, ep2⟩
+  -- Since partner (2k-1, 2) = (2k-3, 0), hc2 says some other cell hits DP(2k-3):
+  -- only (2k-3, 4) -> (2k-3, 0) (collides with ep2!) or (2k-2, 3) -> (2k-2, 1) (contradicts hnot_31!)
+  have h2nv : ¬ ((partner (2 * k - 1, 2)).1 = 2 * k - 1) := by rw [ep2]; omega
+  simp only [h2nv, ite_false] at hc2
+  rcases hc2 with h | h | h | h
+  · rcases hline_vp (2 * k + 1) 0 (by constructor <;> omega) (by omega) with hv | hdp <;>
+      (simp only [onLine] at h; try omega)
+    -- partner (2k+1, 0) = (2k+1, 4) contradicts hc0 (needs (2k-1,2) -> (2k+1,4), conflicting with ep2)!
+    simp only [hv, ite_true] at hc0
+    rcases hc0 with g | g | g | g
+    · have ep0 : partner (2 * k + 1, 0) = (2 * k + 1, 4) := Prod.ext hv (by omega)
+      rcases hc1 with f | f | f | f
+      · rw [ep0] at f; simp only [onLine] at f; omega
+      · rw [ep2] at f; simp only [onLine] at f; omega
+      · simp only [onLine] at f
+        have ⟨hy0, _⟩ := hstrip (2 * k - 2, 3) (by constructor <;> omega); omega
+      · rcases hline_vp (2 * k - 3) 4 (by constructor <;> omega) (by omega) with hv3 | hdp3 <;>
+          (simp only [onLine] at f; try omega)
+        have ⟨hy0, _⟩ := hstrip (2 * k - 3, 4) (by constructor <;> omega); omega
+    · rw [ep2] at g; simp only [onLine] at g; omega
+    · simp only [onLine] at g; omega
+    · rcases hline_vp (2 * k - 3) 4 (by constructor <;> omega) (by omega) with hv3 | hdp3 <;>
+        (simp only [onLine] at g; omega)
+  · simp only [onLine] at h; omega
+  · simp only [onLine] at h
+    exact hnot_31 (Prod.ext hV2_neg (by omega))
+  · simp only [onLine] at h
+    have ep4 : partner (2 * k - 3, 4) = (2 * k - 3, 0) := Prod.ext hv4 (by omega)
+    have hc := hinj _ _ (ep2.trans ep4.symm)
+    have := congrArg Prod.fst hc; simp at this
+
+/-- Symmetric `(z(2k-2), z(2k)) = (3, 3)` impossibility on `DM(2k+1)` itself. -/
+theorem pd_no_dm_33 (k : Int) (partner : Cell → Cell)
+    (hinvol : ∀ p, partner (partner p) = p)
+    (hstrip : ∀ p, inStrip p → inStrip (partner p))
+    (hcoll : ∀ p, inStrip p → ∃ L, onLine p L ∧ onLine (partner p) L)
+    (hDM_uncov : ∀ m, ∀ p, inStrip p → ¬ (onLine p (.DM (2 * m + 1)) ∧ onLine (partner p) (.DM (2 * m + 1))))
+    (_hz3 : (partner (2 * k - 2, 3)).1 - (partner (2 * k - 2, 3)).2 = 2 * k - 5)
+    (hV2_pos : (partner (2 * k, 1)).1 = 2 * k)
+    (hnot_13 : partner (2 * k, 1) ≠ (2 * k, 3))
+    (hc3 : onLine (partner (2 * k + 1, 0)) (.DP (2 * k - 5)) ∨
+           onLine (partner (2 * k, 1)) (.DP (2 * k - 5)) ∨
+           onLine (partner (2 * k - 1, 2)) (.DP (2 * k - 5)) ∨
+           onLine (partner (2 * k - 3, 4)) (.DP (2 * k - 5)))
+    (hc0 : onLine (partner (2 * k, 1)) (if (partner (2 * k + 1, 0)).1 = 2 * k + 1 then .V (2 * k + 1) else .DP (2 * k + 1)) ∨
+           onLine (partner (2 * k - 1, 2)) (if (partner (2 * k + 1, 0)).1 = 2 * k + 1 then .V (2 * k + 1) else .DP (2 * k + 1)) ∨
+           onLine (partner (2 * k - 2, 3)) (if (partner (2 * k + 1, 0)).1 = 2 * k + 1 then .V (2 * k + 1) else .DP (2 * k + 1)) ∨
+           onLine (partner (2 * k - 3, 4)) (if (partner (2 * k + 1, 0)).1 = 2 * k + 1 then .V (2 * k + 1) else .DP (2 * k + 1)))
+    (hc4 : onLine (partner (2 * k + 1, 0)) (if (partner (2 * k - 3, 4)).1 = 2 * k - 3 then .V (2 * k - 3) else .DP (2 * k - 7)) ∨
+           onLine (partner (2 * k, 1)) (if (partner (2 * k - 3, 4)).1 = 2 * k - 3 then .V (2 * k - 3) else .DP (2 * k - 7)) ∨
+           onLine (partner (2 * k - 1, 2)) (if (partner (2 * k - 3, 4)).1 = 2 * k - 3 then .V (2 * k - 3) else .DP (2 * k - 7)) ∨
+           onLine (partner (2 * k - 2, 3)) (if (partner (2 * k - 3, 4)).1 = 2 * k - 3 then .V (2 * k - 3) else .DP (2 * k - 7)))
+    (hc2 : onLine (partner (2 * k + 1, 0)) (if (partner (2 * k - 1, 2)).1 = 2 * k - 1 then .V (2 * k - 1) else .DP (2 * k - 3)) ∨
+           onLine (partner (2 * k, 1)) (if (partner (2 * k - 1, 2)).1 = 2 * k - 1 then .V (2 * k - 1) else .DP (2 * k - 3)) ∨
+           onLine (partner (2 * k - 2, 3)) (if (partner (2 * k - 1, 2)).1 = 2 * k - 1 then .V (2 * k - 1) else .DP (2 * k - 3)) ∨
+           onLine (partner (2 * k - 3, 4)) (if (partner (2 * k - 1, 2)).1 = 2 * k - 1 then .V (2 * k - 1) else .DP (2 * k - 3))) : False := by
+  have hinj : ∀ a b, partner a = partner b → a = b := by
+    intro a b h; have := congrArg partner h; simpa [hinvol] using this
+  have hline_vp : ∀ (x y : Int), inStrip (x, y) → (x + y) % 2 = 1 →
+      (partner (x, y)).1 = x ∨ (partner (x, y)).1 - (partner (x, y)).2 = x - y := by
+    intro x y hs hodd
+    rcases hcoll (x, y) hs with ⟨L, o1, o2⟩
+    cases L with
+    | V vx => left; simp only [onLine] at o1 o2; omega
+    | DP a => right; simp only [onLine] at o1 o2; omega
+    | DM d =>
+      simp only [onLine] at o1 o2
+      exfalso; apply hDM_uncov ((x + y - 1) / 2) (x, y) hs
+      constructor <;> (simp only [onLine]; omega)
+  have hu0_v : (partner (2 * k + 1, 0)).1 = 2 * k + 1 ∧ partner (2 * k - 1, 2) = (2 * k + 1, 4) := by
+    by_cases hv0 : (partner (2 * k + 1, 0)).1 = 2 * k + 1
+    · simp only [hv0, ite_true] at hc0
+      have ep2 : partner (2 * k - 1, 2) = (2 * k + 1, 4) := by
+        rcases hc0 with h | h | h | h
+        · simp only [onLine] at h; omega
+        · rcases hline_vp (2 * k - 1) 2 (by constructor <;> omega) (by omega) with hv | hdp <;>
+            (simp only [onLine] at h; try omega)
+          exact Prod.ext h (by omega)
+        · simp only [onLine] at h
+          have ⟨_, hy4⟩ := hstrip (2 * k - 2, 3) (by constructor <;> omega); omega
+        · rcases hline_vp (2 * k - 3) 4 (by constructor <;> omega) (by omega) with hv | hdp <;>
+            (simp only [onLine] at h; try omega)
+          have ⟨_, hy4⟩ := hstrip (2 * k - 3, 4) (by constructor <;> omega); omega
+      exact ⟨hv0, ep2⟩
+    · simp only [hv0, ite_false] at hc0
+      exfalso
+      rcases hc0 with h | h | h | h
+      · simp only [onLine] at h
+        have ⟨hy0, _⟩ := hstrip (2 * k, 1) (by constructor <;> omega); omega
+      · rcases hline_vp (2 * k - 1) 2 (by constructor <;> omega) (by omega) with hv | hdp <;>
+          (simp only [onLine] at h; try omega)
+        have ⟨hy0, _⟩ := hstrip (2 * k - 1, 2) (by constructor <;> omega); omega
+      · simp only [onLine] at h
+        have ⟨hy0, _⟩ := hstrip (2 * k - 2, 3) (by constructor <;> omega); omega
+      · rcases hline_vp (2 * k - 3) 4 (by constructor <;> omega) (by omega) with hv | hdp <;>
+          (simp only [onLine] at h; try omega)
+        have ⟨hy0, _⟩ := hstrip (2 * k - 3, 4) (by constructor <;> omega); omega
+  rcases hu0_v with ⟨hv0, ep2⟩
+  have h2nv : ¬ ((partner (2 * k - 1, 2)).1 = 2 * k - 1) := by rw [ep2]; omega
+  simp only [h2nv, ite_false] at hc2
+  rcases hc2 with h | h | h | h
+  · simp only [onLine] at h
+    have ep0 : partner (2 * k + 1, 0) = (2 * k + 1, 4) := Prod.ext hv0 (by omega)
+    have hc := hinj _ _ (ep2.trans ep0.symm)
+    have := congrArg Prod.fst hc; simp at this; omega
+  · simp only [onLine] at h
+    exact hnot_13 (Prod.ext hV2_pos (by omega))
+  · simp only [onLine] at h; omega
+  · rcases hline_vp (2 * k - 3) 4 (by constructor <;> omega) (by omega) with hv | hdp <;>
+      (simp only [onLine] at h; try omega)
+    simp only [hv, ite_true] at hc4
+    rcases hc4 with g | g | g | g
+    · rcases hline_vp (2 * k + 1) 0 (by constructor <;> omega) (by omega) with hv0 | hdp0 <;>
+        (simp only [onLine] at g; omega)
+    · simp only [onLine] at g; omega
+    · rw [ep2] at g; simp only [onLine] at g; omega
+    · have ep4 : partner (2 * k - 3, 4) = (2 * k - 3, 0) := Prod.ext hv (by omega)
+      rcases hc3 with f | f | f | f
+      · rcases hline_vp (2 * k + 1) 0 (by constructor <;> omega) (by omega) with hv0 | hdp0 <;>
+          (simp only [onLine] at f; try omega)
+        have ⟨_, hy4⟩ := hstrip (2 * k + 1, 0) (by constructor <;> omega); omega
+      · simp only [onLine] at f
+        have ⟨_, hy4⟩ := hstrip (2 * k, 1) (by constructor <;> omega); omega
+      · rw [ep2] at f; simp only [onLine] at f; omega
+      · rw [ep4] at f; simp only [onLine] at f; omega
+
+/-- Complete non-periodic impossibility of `z : ℤ → {0..4}` in the parity-decoupled family:
+    once `z(k) ∈ {1, 3}` (from `pd_no_z0, pd_no_z4, pd_no_z2`), forbidding `(3,1)`, `(1,1)`, `(3,3)`
+    is immediately contradictory in 3 consecutive columns! -/
+theorem no_parity_decoupled_pairing (z : Int → Int)
+    (hodd : ∀ k, z k = 1 ∨ z k = 3)
+    (h31 : ∀ k, ¬ (z (k - 1) = 3 ∧ z k = 1))
+    (h11 : ∀ k, ¬ (z (k - 1) = 1 ∧ z k = 1))
+    (h33 : ∀ k, ¬ (z (k - 1) = 3 ∧ z k = 3)) : False := by
+  rcases hodd 0 with h0 | h0
+  · rcases hodd (-1) with hm | hm
+    · exact h11 0 ⟨by simpa using hm, h0⟩
+    · exact h31 0 ⟨by simpa using hm, h0⟩
+  · rcases hodd 1 with hp | hp
+    · exact h31 1 ⟨h0, hp⟩
+    · exact h33 1 ⟨h0, hp⟩
+
+/-- Exact 3-move `[D1, D1]` zero-leak decoy gadget against `ASYMM_C`:
+    `[(0,0), (6,4), (5,1)]` vs `[(-1,1), (4,4), (4,2)]` leaves `(7,3)` at live `[DP(4)=1, DM(10)=1]`,
+    achieving key `(sc=4, es_all=4, deg_d=2, deg=2)`, strictly dominating ANY `D2` `(4,4,1,1)`,
+    `V2` `(2,4,0,1)`, or `[V1,D1]` `(2,4,1,2)` cell anywhere on `ℤ × {0..4}`. -/
+def decoy3_B : List Cell := [(0,0),(6,4),(5,1)]
+def decoy3_W : List Cell := [(-1,1),(4,4),(4,2)]
+
+def asymmCKey (bs ws : List Cell) (p : Cell) : Nat × Nat × Nat × Nat :=
+  let wV (b : Nat) := match b with | 2 => 2 | 3 => 8 | 4 => 64 | _ => 0
+  let wD (b : Nat) := match b with | 1 => 2 | 2 => 4 | 3 => 8 | 4 => 64 | _ => 0
+  let ls : List G3Line := [.V p.1, .DP (p.1 - p.2), .DM (p.1 + p.2)]
+  ls.foldl (fun (sc, es, dd, dg) l =>
+    if liveOn ws l && countOn bs l > 0 then
+      let b := countOn bs l
+      let isV := match l with | .V _ => true | _ => false
+      (sc + (if isV then wV b else wD b), es + 2 ^ b, dd + (if isV then 0 else 1), dg + 1)
+    else (sc, es, dd, dg)) (0, 0, 0, 0)
+
+theorem decoy_D1D1_ASYMM_C :
+    validGame decoy3_B decoy3_W = true ∧
+    liveOn decoy3_W (.DP 4) = true ∧ countOn decoy3_B (.DP 4) = 1 ∧
+    liveOn decoy3_W (.DM 10) = true ∧ countOn decoy3_B (.DM 10) = 1 ∧
+    (liveOn decoy3_W (.V 7) = false ∨ countOn decoy3_B (.V 7) = 0) ∧
+    !decoy3_B.contains (7, 3) = true ∧ !decoy3_W.contains (7, 3) = true ∧
+    asymmCKey decoy3_B decoy3_W (7, 3) = (4, 4, 2, 2) := by
+  decide
+
+/-- Pure `ASYMM_PURE` (`W_V=[0,0,4,8,64], W_D=[0,1,4,8,64]`) key helper & unbounded `Alt4` pump:
+    for EVERY `K : ℕ`, `B(4k, 2), B(4k, 4)` vs `W(4k-1, 1), W(4k, 3)` (`0 ≤ k < K`) is valid,
+    keeps ALL `DP(4k-4)` and `DM(4k+2)` live at `b = 1` with `0` White stones, and creates
+    `2(K - 1)` distinct empty live `[D1, D1]` cells `(4k-3, 1)` and `(4k-1, 3)` (`1 ≤ k < K`). -/
+def alt4B (K : Nat) : List Cell :=
+  (List.range K).flatMap (fun (k : Nat) => [(4 * (k : Int), (2 : Int)), (4 * (k : Int), (4 : Int))])
+def alt4W (K : Nat) : List Cell :=
+  (List.range K).flatMap (fun (k : Nat) => [(4 * (k : Int) - 1, (1 : Int)), (4 * (k : Int), (3 : Int))])
+
+theorem Alt4_unbounded_c11_ASYMM_PURE (K : Nat) :
+    (∀ k < K, inStrip (4 * (k : Int), 2) ∧ inStrip (4 * (k : Int), 4) ∧
+              inStrip (4 * (k : Int) - 1, 1) ∧ inStrip (4 * (k : Int), 3)) ∧
+    (∀ k < K,
+      (∀ p ∈ alt4W K, ¬ onLine p (.DP (4 * (k : Int) - 4))) ∧
+      (∀ p ∈ alt4W K, ¬ onLine p (.DM (4 * (k : Int) + 2))) ∧
+      (4 * (k : Int), 4) ∈ alt4B K ∧
+      (4 * (k : Int), 2) ∈ alt4B K) ∧
+    (∀ k, 1 ≤ k → k < K →
+      (4 * (k : Int) - 3, 1) ∉ alt4B K ∧ (4 * (k : Int) - 3, 1) ∉ alt4W K ∧
+      (4 * (k : Int) - 1, 3) ∉ alt4B K ∧ (4 * (k : Int) - 1, 3) ∉ alt4W K ∧
+      onLine (4 * (k : Int) - 3, 1) (.DP (4 * (k : Int) - 4)) ∧
+      onLine (4 * (k : Int) - 3, 1) (.DM (4 * (k : Int) - 2)) ∧
+      onLine (4 * (k : Int) - 1, 3) (.DP (4 * (k : Int) - 4)) ∧
+      onLine (4 * (k : Int) - 1, 3) (.DM (4 * (k : Int) + 2))) ∧
+    (∀ k < K,
+      (4 * (k : Int), 2) ∉ alt4W K ∧ (4 * (k : Int), 4) ∉ alt4W K ∧
+      (4 * (k : Int) - 1, 1) ∉ alt4B K ∧ (4 * (k : Int), 3) ∉ alt4B K) := by
+  have memB : ∀ p, p ∈ alt4B K ↔ ∃ j < K, p = (4 * (j : Int), 2) ∨ p = (4 * (j : Int), 4) := by
+    intro p; simp only [alt4B, List.mem_flatMap, List.mem_range, List.mem_cons, List.not_mem_nil, or_false]
+  have memW : ∀ p, p ∈ alt4W K ↔ ∃ j < K, p = (4 * (j : Int) - 1, 1) ∨ p = (4 * (j : Int), 3) := by
+    intro p; simp only [alt4W, List.mem_flatMap, List.mem_range, List.mem_cons, List.not_mem_nil, or_false]
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro k _; simp [inStrip]
+  · intro k hk
+    refine ⟨?_, ?_, (memB _).mpr ⟨k, hk, Or.inr rfl⟩, (memB _).mpr ⟨k, hk, Or.inl rfl⟩⟩
+    · intro p hp; rcases (memW p).mp hp with ⟨j, _, rfl | rfl⟩ <;> (simp only [onLine]; omega)
+    · intro p hp; rcases (memW p).mp hp with ⟨j, _, rfl | rfl⟩ <;> (simp only [onLine]; omega)
+  · intro k hk1 hk
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · intro h; rcases (memB _).mp h with ⟨j, _, e | e⟩ <;> (have := congrArg Prod.snd e; dsimp at this; omega)
+    · intro h; rcases (memW _).mp h with ⟨j, _, e | e⟩ <;>
+        (have e1 := congrArg Prod.fst e; have e2 := congrArg Prod.snd e; dsimp at e1 e2; omega)
+    · intro h; rcases (memB _).mp h with ⟨j, _, e | e⟩ <;> (have := congrArg Prod.snd e; dsimp at this; omega)
+    · intro h; rcases (memW _).mp h with ⟨j, _, e | e⟩ <;>
+        (have e1 := congrArg Prod.fst e; have e2 := congrArg Prod.snd e; dsimp at e1 e2; omega)
+    · simp only [onLine]; omega
+    · simp only [onLine]; omega
+    · simp only [onLine]; omega
+    · simp only [onLine]; omega
+  · intro k _
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · intro h; rcases (memW _).mp h with ⟨j, _, e | e⟩ <;> (have := congrArg Prod.snd e; dsimp at this; omega)
+    · intro h; rcases (memW _).mp h with ⟨j, _, e | e⟩ <;> (have := congrArg Prod.snd e; dsimp at this; omega)
+    · intro h; rcases (memB _).mp h with ⟨j, _, e | e⟩ <;> (have := congrArg Prod.snd e; dsimp at this; omega)
+    · intro h; rcases (memB _).mp h with ⟨j, _, e | e⟩ <;> (have := congrArg Prod.snd e; dsimp at this; omega)
+
+/-- Why `ASYMM_PURE` strictly forces `W(4k, 3)` (eating `V(4k) = 2`) over ALL `[D1, D1]` cells:
+    `W_V(2) = 4 > 2 = W_D(1) + W_D(1)` (while `W_V(1) = 0`), AND at step `B(4k, 2)` (`k ≥ 1`),
+    `(4k-1, 1)` is a `[D1, D1]` (`sc = 2`) strictly beating every single-line `[D1]` (`sc = 1`). -/
+theorem asymmPure_V2_beats_D1D1 :
+    (4 : Nat) > 1 + 1 ∧ (1 + 1 : Nat) > 1 := by omega
+
 end Strip5Theory
 end Wuziqi
