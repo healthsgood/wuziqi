@@ -1,0 +1,50 @@
+# OS / editor
+.DS_Store
+*.swp
+*.swo
+*.tmp
+*.log
+
+# Build caches & compiled artifacts
+**/.lake/
+**/target/
+*.o
+*.a
+*.so
+*.dylib
+*.olean
+*.ilean
+*.c.o
+
+# Compiled solver binaries (keep all source files)
+solver/*
+!solver/*.c
+!solver/*.cpp
+!solver/*.h
+!solver/*.hpp
+!solver/*.py
+!solver/*.sh
+!solver/*.md
+!solver/*.tsv
+!solver/checker-rust-p0/
+
+solver9/*
+!solver9/*.c
+!solver9/*.cpp
+!solver9/*.h
+!solver9/*.hpp
+!solver9/*.py
+!solver9/*.sh
+!solver9/*.md
+!solver9/*.tsv
+!solver9/*.txt
+solver9/c8_*.txt
+solver9/vc8_*.txt
+solver9/sc8_*.txt
+
+# Large binary certificates & third-party repos
+certs/
+ext/
+
+# Oversized unbuilt generated Lean shards (184M)
+lean/Wuziqi/EightByEightPure/W11/

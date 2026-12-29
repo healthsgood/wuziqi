@@ -1,0 +1,10 @@
+name = "gomoku-p0"
+version = "0.1.0"
+defaultTargets = ["Gomoku"]
+precompileModules = true
+
+[[lean_lib]]
+name = "Gomoku"
+
+[[lean_lib]]
+name = "Bench"
