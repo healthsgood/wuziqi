@@ -2610,5 +2610,119 @@ theorem counterexample_unlim2ply_blackWin_76 :
     validGame unlim_win_B75 unlim_win_W74 = true ∧
     doubleFour unlim_win_B75 unlim_win_W74 (.V 103) (.DM 103) (103, 1) (100, 3) = true := by decide
 
+/-! ## 31. `closest-to-last-B` Defense & Its Nemesis: Period-4 Triple-Bomb Zigzag `Z_∞`
+
+Switching tie-breaking from `min (x, y)` to Manhattan distance `closest-to-last-B` immediately
+eliminates `seq_S_60` drift on `G_3(5)`, yet:
+1. On `G_3(4)`, BOTH `UNLIM_closest` (9 moves) and `es2_closest` (8→10 moves) still fall instantly.
+2. On `G_3(5)`, 1-ply `es2_closest` bites `[1,1,1]` decoys (`6 > 4 = [2]`) and dies on `S_12` in 8→10 moves.
+3. Even 1-ply `Ψ₂`-primary **`es2_p2_closest`** (which held `mp2 ≤ 2, c32 = 0, c22 ≤ 1` across `6.6M+`
+   empty/carpet/`seq_S45` states!) falls cleanly from an **empty board** in **75→77 moves** to the
+   period-4 triple-bomb zigzag **`Z_∞ = {(4k+1, 1), (4k+3, 3), (4k+3, 2)}`** (`c111 = 2K - 3`)! -/
+
+/-- `G_3(4)` (`k = 4, y ∈ {0..3}`) exact **9-move `DOUBLE-3`** breaking `UNLIM_closest`
+    (8/8 exact `mm = 0` on unbounded `ℤ × {0..3}`): `9.B(50,3)` forks `V 50` (empty `(50,2)`)
+    and `DP 47` (empty `(47,0)`). -/
+def g3_4_unlim_cl_B9 : List Cell := [(55,2),(52,1),(50,0),(49,3),(51,0),(50,1),(49,2),(48,1),(50,3)]
+def g3_4_unlim_cl_W8 : List Cell := [(55,1),(53,0),(52,2),(48,2),(54,3),(51,1),(48,3),(49,0)]
+
+theorem counterexample_G3_4_unlim_closest_9 :
+    validGame g3_4_unlim_cl_B9 g3_4_unlim_cl_W8 = true ∧
+    liveOn g3_4_unlim_cl_W8 (.V 50) = true ∧ countOn g3_4_unlim_cl_B9 (.V 50) = 3 ∧
+    liveOn g3_4_unlim_cl_W8 (.DP 47) = true ∧ countOn g3_4_unlim_cl_B9 (.DP 47) = 3 ∧
+    !g3_4_unlim_cl_B9.contains (50, 2) = true ∧ !g3_4_unlim_cl_W8.contains (50, 2) = true ∧
+    !g3_4_unlim_cl_B9.contains (47, 0) = true ∧ !g3_4_unlim_cl_W8.contains (47, 0) = true := by decide
+
+/-- `G_3(4)` (`k = 4, y ∈ {0..3}`) exact **8→10-move `BLACK WIN`** breaking `es2_closest`
+    (7/7 exact `mm = 0` on unbounded `ℤ × {0..3}`): `8.B(57,2)` creates `DP 55 = 3` (sole empty
+    `(56,1)`), forcing `8.W(56,1)`, then `9.B(58,1)` forks `V 58` (empty `(58,2)`) and `DM 59`
+    (empty `(59,0)`). -/
+def g3_4_es2_cl_B8 : List Cell := [(55,2),(58,0),(60,2),(61,2),(56,3),(58,3),(55,0),(57,2)]
+def g3_4_es2_cl_W7 : List Cell := [(55,1),(57,0),(59,1),(61,1),(56,2),(60,1),(54,1)]
+
+theorem counterexample_G3_4_es2_closest_10 :
+    validGame g3_4_es2_cl_B8 g3_4_es2_cl_W7 = true ∧
+    liveOn g3_4_es2_cl_W7 (.DP 55) = true ∧ countOn g3_4_es2_cl_B8 (.DP 55) = 3 ∧
+    !g3_4_es2_cl_B8.contains (56, 1) = true ∧ !g3_4_es2_cl_W7.contains (56, 1) = true ∧
+    validGame ((58, 1) :: g3_4_es2_cl_B8) ((56, 1) :: g3_4_es2_cl_W7) = true ∧
+    liveOn ((56, 1) :: g3_4_es2_cl_W7) (.V 58) = true ∧ countOn ((58, 1) :: g3_4_es2_cl_B8) (.V 58) = 3 ∧
+    liveOn ((56, 1) :: g3_4_es2_cl_W7) (.DM 59) = true ∧ countOn ((58, 1) :: g3_4_es2_cl_B8) (.DM 59) = 3 ∧
+    !((58, 1) :: g3_4_es2_cl_B8).contains (58, 2) = true ∧ !((56, 1) :: g3_4_es2_cl_W7).contains (58, 2) = true ∧
+    !((58, 1) :: g3_4_es2_cl_B8).contains (59, 0) = true ∧ !((56, 1) :: g3_4_es2_cl_W7).contains (59, 0) = true := by
+  decide
+
+/-- Pure algebraic triple-bomb identity for the period-4 zigzag
+    `Z_∞ = {(4k+1, 1), (4k+3, 3), (4k+3, 2)}`: for every `k ∈ ℤ`, BOTH `(4k+1, 0)` and `(4k+1, 4)`
+    simultaneously sit on three distinct lines occupied by stones of `Z_∞` (creating `2` `[1,1,1]`
+    triple-bombs per 3 moves — `c111 = 2K - 3` against both `es2_p2_closest` and `UNLIM_closest`!). -/
+def inZ (p : Cell) : Prop :=
+  (p.1 % 4 = 1 ∧ p.2 = 1) ∨ (p.1 % 4 = 3 ∧ (p.2 = 2 ∨ p.2 = 3))
+
+theorem triple_bomb_Z_periodic (k : Int) :
+    inZ (4*k+1, 1) ∧ inZ (4*k+3, 2) ∧ inZ (4*k-1, 2) ∧
+    onLine (4*k+1, 1) (.V (4*k+1)) ∧
+    onLine (4*k+3, 2) (.DP (4*k+1)) ∧
+    onLine (4*k-1, 2) (.DM (4*k+1)) ∧
+    onLine (4*k+1, 0) (.V (4*k+1)) ∧
+    onLine (4*k+1, 0) (.DP (4*k+1)) ∧
+    onLine (4*k+1, 0) (.DM (4*k+1)) ∧
+    onLine (4*k-1, 2) (.DP (4*k-3)) ∧
+    onLine (4*k+3, 2) (.DM (4*k+5)) ∧
+    onLine (4*k+1, 4) (.V (4*k+1)) ∧
+    onLine (4*k+1, 4) (.DP (4*k-3)) ∧
+    onLine (4*k+1, 4) (.DM (4*k+5)) := by
+  simp only [inZ, onLine]
+  refine ⟨Or.inl ⟨by omega, trivial⟩, Or.inr ⟨by omega, Or.inl trivial⟩, Or.inr ⟨by omega, Or.inl trivial⟩,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> first | trivial | omega
+
+/-- Exact 8-move `4 + [3,3]` fork (`10`-move unstoppable `BLACK WIN`) against **`es2_closest`**
+    from `S_12 ⊂ S_∞` (8/8 `mm = 0` on unbounded `ℤ × {0..4}`). -/
+def es2_cl_S12_B20 : List Cell :=
+  [(20,2),(22,2),(23,2),(25,2),(26,2),(28,2),(29,2),(31,2),(32,2),(34,2),(35,2),(37,2),
+   (28,1),(22,1),(25,1),(27,1),(30,0),(25,3),(27,3),(28,0)]
+def es2_cl_S12_W7 : List Cell :=
+  [(29,0),(23,0),(22,4),(27,0),(30,4),(25,4),(26,4)]
+
+theorem counterexample_es2_closest_S12_blackWin (w8 : Cell) (hw : inStrip w8)
+    (hnb : w8 ∉ es2_cl_S12_B20) (hnw : w8 ∉ es2_cl_S12_W7) :
+    validGame es2_cl_S12_B20 es2_cl_S12_W7 = true ∧
+    (w8 ≠ (24, 4) →
+      liveOn (w8 :: es2_cl_S12_W7) (.DM 28) = true ∧
+      countOn ((24, 4) :: es2_cl_S12_B20) (.DM 28) = 5) ∧
+    (w8 = (24, 4) →
+      validGame ((28, 4) :: es2_cl_S12_B20) (w8 :: es2_cl_S12_W7) = true ∧
+      doubleFour ((28, 4) :: es2_cl_S12_B20) (w8 :: es2_cl_S12_W7) (.V 28) (.DP 24) (28, 3) (24, 0) = true) :=
+  forced_c4_double4_sound es2_cl_S12_B20 es2_cl_S12_W7 (.DM 28) (.V 28) (.DP 24) (24, 4) (28, 3) (24, 0) (28, 4)
+    (by decide) w8 hw hnb hnw
+
+/-- **CROWN JEWEL**: Full empty-board **75-move `4 + [3,3]` fork (`77`-move unstoppable `BLACK WIN`)**
+    against **`es2_p2_closest`** (1-ply `Ψ₂`-primary + `es2` + `closest-to-last-B`, which held
+    `mp2 ≤ 2, c32 = 0, c22 ≤ 1` across `6.6M+` empty/carpet/`seq_S45` states!), verified
+    **75/75 `mm = 0`** on unbounded `ℤ × {0..4}` using the `Z_∞` period-4 triple-bomb zigzag! -/
+def es2_p2_cl_win_B75 : List Cell :=
+  [(45,2),(45,3),(47,2),(46,4),(49,1),(51,3),(51,2),(53,1),(55,3),(55,2),(57,1),(59,3),(61,1),(59,2),(63,3),
+   (65,1),(63,2),(67,3),(69,1),(67,2),(71,3),(73,1),(71,2),(75,3),(75,2),(77,1),(79,3),(79,0),(80,2),(80,1),
+   (43,1),(41,3),(41,2),(39,1),(37,3),(37,2),(35,1),(33,3),(33,2),(31,1),(29,3),(29,2),(27,1),(25,3),(25,2),
+   (23,1),(21,3),(21,2),(19,1),(17,3),(17,2),(14,0),(12,2),(12,3),(13,4),(13,2),(39,4),(73,0),(27,4),(53,0),
+   (19,4),(61,0),(65,0),(14,3),(46,3),(49,4),(50,3),(47,0),(31,4),(11,0),(15,0),(18,1),(15,4),(49,2),(48,1)]
+def es2_p2_cl_win_W74 : List Cell :=
+  [(45,1),(44,3),(47,1),(44,2),(48,2),(50,2),(51,1),(52,2),(54,2),(55,1),(56,2),(58,2),(60,2),(59,1),(62,2),
+   (64,2),(63,1),(66,2),(68,2),(67,1),(70,2),(72,2),(71,1),(74,2),(75,1),(76,2),(78,2),(79,1),(81,1),(80,0),
+   (81,2),(40,4),(41,1),(38,0),(36,4),(37,1),(34,0),(32,4),(33,1),(30,0),(28,4),(29,1),(26,0),(24,4),(25,1),
+   (22,0),(20,4),(21,1),(18,0),(16,4),(17,1),(15,1),(11,3),(12,4),(11,2),(13,3),(39,0),(73,4),(27,0),(53,4),
+   (23,0),(57,4),(65,4),(61,4),(43,0),(69,4),(52,1),(46,1),(31,0),(35,0),(14,1),(16,1),(12,1),(19,0)]
+
+theorem counterexample_es2_p2_closest_blackWin_77 (w75 : Cell) (hw : inStrip w75)
+    (hnb : w75 ∉ es2_p2_cl_win_B75) (hnw : w75 ∉ es2_p2_cl_win_W74) :
+    validGame es2_p2_cl_win_B75 es2_p2_cl_win_W74 = true ∧
+    (w75 ≠ (51, 4) →
+      liveOn (w75 :: es2_p2_cl_win_W74) (.DP 47) = true ∧
+      countOn ((51, 4) :: es2_p2_cl_win_B75) (.DP 47) = 5) ∧
+    (w75 = (51, 4) →
+      validGame ((49, 0) :: es2_p2_cl_win_B75) (w75 :: es2_p2_cl_win_W74) = true ∧
+      doubleFour ((49, 0) :: es2_p2_cl_win_B75) (w75 :: es2_p2_cl_win_W74) (.V 49) (.DM 49) (49, 3) (45, 4) = true) :=
+  forced_c4_double4_sound es2_p2_cl_win_B75 es2_p2_cl_win_W74 (.DP 47) (.V 49) (.DM 49) (51, 4) (49, 3) (45, 4) (49, 0)
+    (by decide) w75 hw hnb hnw
+
 end Strip5Theory
 end Wuziqi

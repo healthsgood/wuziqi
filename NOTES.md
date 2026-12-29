@@ -716,3 +716,31 @@
 - **下一轮最锋利目标**：**`UNLIM_closest`**（及 `es2_deg_closest`）彻底免疫 `seq_S_60` 的 `min x` 漂移漏洞，是当前唯一展现出 `M_{Ψ₂} ≤ 1 / c22 = 0` 强韧性的候选策略！下一步应：
   1. 用**反 `closest-to-last-B` 战术**（双线交替骚扰、利用 `n1 = M+1` 线性净增把剩余 `b=1` 活线攒成局部 `[2,2]` 集群，以及大宽束攻击 `seq_S_30`）全力压测 `UNLIM_closest` 与 `es2_deg_closest`；
   2. 同时在 $\mathcal G_3(4)$ 上测试 `UNLIM_closest`（看 $\mathcal G_3(4)$ 与 $\mathcal G_3(5)$ 是否出现本质分水岭！）。
+
+### 6.18 `closest-to-last-B` 决战：周期 4 三线炸弹之字阵 $Z_\infty$ 击穿 `es2_p2_closest`！（2026-12-29）
+
+*(新增 **5 条**纯内核定理已编入 [Strip5Theory.lean](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean) §31；全文件 `^theorem` 声明数 `89 → 94`；`lake build Wuziqi.Strip5Theory` 实测 `14.554s`，**0 错误、0 警告、0 `sorry`、0 `native_decide`**；`#print axioms` 核验全部 5 条仅依赖 `[propext, Classical.choice, Quot.sound]`。)*
+
+#### A. 纯 Lean 4 内核定理（§31，均经无界 `0` 偏差复核）
+1. **$\mathcal G_3(4)$ 全线失守**：即使换用 `closest-to-last-B`，两个防线依然在 8–9 手内瞬间崩溃：
+   - [`counterexample_G3_4_unlim_closest_9`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2629)：`UNLIM_closest` **9 手 `DOUBLE-3`**（8/8 `mm=0`，`V 50` 空格 `(50,2)`、`DP 47` 空格 `(47,0)`）。
+   - [`counterexample_G3_4_es2_closest_10`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2643)：`es2_closest` **8→10 手必胜**（7/7 `mm=0`，`8.B(57,2)` 造 `DP 55=3` 逼挡 `(56,1)` 后 `9.B(58,1)` 双活三 `V 58` / `DM 59`）。
+2. **第二座万能几何武器——周期 4 三线炸弹之字阵 $Z_\infty = \{(4k+1,1),(4k+3,3),(4k+3,2)\}$**：
+   - [`triple_bomb_Z_periodic`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2661)：对一切 $k \in \mathbb Z$，`(4k+1, 0)` 与 `(4k+1, 4)` 均同时命中 3 条由 $Z_\infty$ 占据的互异线（每 3 手白赚 2 个 `[1,1,1]` 三线炸弹，`c111 = 2K - 3`！）。
+3. **`es2_closest` 与 `es2_p2_closest` 击破**：
+   - [`counterexample_es2_closest_S12_blackWin`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2686)：`es2_closest`（1-ply + 就近破平局）在 `S_12` 上 8→10 手 `4+[3,3]` 必胜（8/8 `mm=0`；另经单核测试确认它会中远端 `[1,1,1]` 诱饵：`[1,1,1]=6 > 4=[2]`）。
+   - [`counterexample_es2_p2_closest_blackWin_77`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2715)：**空盘 75→77 手 `4+[3,3]` 必胜（75/75 `mm=0`！）**——此前 `es2_p2_closest`（1-ply `Ψ₂` 主序 + `es2` + 就近破平局）在空盘/地毯/`seq_S45` 合计 `661万+` 状态上保持 `mp2≤2, c32=0, c22≤1`，却被 $Z_\infty$ 之字阵（3.26s 囤出 `c111=31`）随后集中引爆一举击穿（`75.B(48,1)` 造 `DP 47=4` 逼挡 `(51,4)` 后 `76.B(49,0)` 双四 `V 49` / `DM 49` 必胜）！
+
+#### B. 单核实验现象（非证明）
+- **$\mathcal G_3(4)$ vs $\mathcal G_3(5)$ 本质分水岭**：$\mathcal G_3(4)$（$D/2^{k-1}=1.00$）上 `es2_deg`（9m）、`UNLIM_2ply`（8m）、`es2_closest`（8m）、`es2_p2_cl`（8m）、`UNLIM_closest`（9m）**全部在 8–9 手阵亡**；而 $\mathcal G_3(5)$（$D/2^{k-1}=0.625$）上 `UNLIM_closest` 在常规空盘/地毯/`seq_S45`/VCF/平行 `DP` 搜索（合计 **`445万+` 状态**）中保持 `mp2 ≤ 2, ms ≤ 4, c32 = 0, c22 ≤ 1, max_hit3 ≤ 1`。
+- **`UNLIM_closest` 首次被两阶段 `c111` 破防**：
+  - `2-phase`（`p1=30, d=52`, `task-402`）：空盘首次击破 **`M_{Ψ₂} ≤ 2`**（`mp2=3, ms=6, c22=3, c111=17, n2=8`, `22.0s`）。
+  - `Z_∞` 之字阵（`task-417`）：`K=12`（36 手）净剩 **`c111=21, n1=36, n2=0`**；**`K=18`（54 手）净剩 `c111=33, c11=1, n1=54, n2=0`**，引爆 `28` 手后推至 **`mp2=3, ms=6, c32=1, c22=5`**（`14.3s`, `bw=140`，尚未击杀）。
+  - 在 `S_20` 本地抗压中（`task-385`），`UNLIM_closest` 仍顶住 `mp2=3, ms=6, c32=2, c22=6` 未死（且免疫 `[1,1,1]` 诱饵）。
+  - `UNLIM_cl` 在 `Z_16` 限定 `[38..68]` 窗口且只走 `ssum≥2`（`task`）于 `p2_d=25` 耗尽候选，保持 `c32=0, c22=2`。
+
+#### C. 当前唯一幸存防线与下一步
+- **截至 §31 的总战绩**：$\mathcal G_3(5)$ 上 **所有** 1-ply 贪心规则（无论 `min x` 还是 `closest-to-last-B`：`r ∈ {1.50, φ, 1.75, 2.00, 2.20, 3.00, ∞}`, `es2_p2`, `es2_closest`, `es2_p2_closest`）、`es2_killguard`、`es2_2ply_full`（top-10）及 `UNLIM_2ply`（`min x`）均已被击穿！**目前唯一仍未被打出 `BLACK WIN` 的候选规则是无截断 `UNLIM_closest`**（但它也已被 $Z_\infty$ 推至 `c111=33, mp2=3, ms=6, c32=1, c22=5`）。
+- **开放问题与下一步**：
+  1. 在 `UNLIM_closest` 的 `Z_∞` 阵型（`K=18..24`, **`c111 ≥ 33`**）上放开窗口做更大宽束/随机退火或 **VCF 联动引爆**，检查它究竟能否守住 `G_3(5)`，还是也死于 `Z_∞`（**若再加入 `c111` 惩罚项 `UNLIM_cl_c111`，看黑方是否还能造出新炸弹阵型**！）；
+  2. $\mathcal G_3(4)$ 上既然**全部**强启发式都在 8–9 手内崩溃，极值得尝试用轻量 α-β 探索 $\mathcal G_3(4)$ 是否存在**可形式化闭合的 `BlackWin` 策略树**（如 `G_2(3)` 在 Lean §26 那样闭合）。
