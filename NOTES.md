@@ -854,3 +854,29 @@
 1. **§35 形式化 `shift_k_deg_d_bound`**：将已手推完备的 `|A| + |B| ≤ P`（先落 `d=1, k=3` 与 `d=2, k=5`）写入 Lean 4，并把 `dp_0 + dm_0 ≤ 1.0 N`、`v_0 + dp_0 ≤ 1.0 N`、`v_0 + dm_0 ≤ 1.0 N` 耦合到 `G_3(5)` 一般 `d > 0` 全配对禁令。
 2. **`G_3(5)` `ASYMM_PURE` / `UNLIM_closest` 定案**：利用 `Alt4` / `T_M` 的零泄漏 `DP/DM` 网格构造可验证的 `4+[3,3]` 必胜序列，或探索为何 `W_V(1)=0` 搭配 `W_V(2) < 2 W_D(1)`（修正 `ASYMM_PURE` 抢吃盲点）能形成更干净的局部不变量。
 3. **对照**：进一步检查 `P_V2 + KILL_3_ANY (closest)` 的理论边界与 `G_3(4)` `Draw` / `BlackWin` 归属。
+
+### 6.23 `shift5_deg2_bound` 纯内核形式化、`deg_{U}(V(x)) ≤ 1` 新约束与 `ASYMM_EXACT` 击破（2026-12-29）
+
+*(新增 **3 条**纯内核定理已编入 [Strip5Theory.lean](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean) §35；全文件 `^theorem` 声明数 `132 → 135`；`lake build Wuziqi.Strip5Theory` **0 错误、0 警告、0 `sorry`、0 `native_decide`**，`#print axioms` 核验 `shift5_deg2_bound` 严格仅依赖 `[propext, Classical.choice, Quot.sound]`，两条紧致/尖锐见证定理**零公理**。)*
+
+#### A. 纯 Lean 4 内核定理（§35，零 Mathlib、零搜索）
+1. **[`shift5_deg2_bound`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L4262)**：对任意周期 `P ≥ 5`、严格递增子集 `A ⊆ ℤ/Pℤ` 与补集示性函数 `C : Nat → Bool`，若每个 `a ∈ A` 在窗口 `[a, a+5)` 内至少命中 `3` 个 `C` 点（等价于 `B = C^c` 度数 `≤ 2`）且每个被 `A` 覆盖 `≥ 3` 次的 `x` 必满足 `C x = true`（等价于 `B` 中每点被 `A` 覆盖 `≤ 2` 次），则 **`|A| ≤ |C|`（即 `|A| + |B| ≤ P`）**。
+   - 对 `G_3(5)` 中任意满足 `Δ(U_graph) ≤ 2`（§34）的满配对，直接给出 `v₀ + dp₀ ≤ P`、`v₀ + dm₀ ≤ P`、`dp₀^even + dm₀^even ≤ P/2`、`dp₀^odd + dm₀^odd ≤ P/2`（两部非空时）。
+2. **[`shift5_deg2_tight_P6`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L4798)**（零公理）：`k = 5, d = 2, P = 6` 时 `A = [0,1,2], B = [0,1,5]` 满足 `Δ ≤ 2` 且 `|A| + |B| = 6 = P`（界紧致）。
+3. **[`shift4_deg2_exceeds_P6`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L4808)**（零公理）：`k = 4, d = 2, P = 6` 时 `A = [0,1,2], B = [0,1,4,5]` 满足 `Δ ≤ 2` 却有 `|A| + |B| = 7 > 6`（证明 `k = 2d + 1 = 5` 尖锐）。
+
+#### B. 新手推结构定理（待 §36 形式化）
+- **无条件 `deg_{U_graph}(V(x)) ≤ 1` 与禁止交叉坐标（对任意含 `c = 2` 的无限非周期配对恒成立）**：
+  1. 任意未覆盖竖线 `V(x)` 与未覆盖对角线 `DP(a)`（或 `DM(b)`）若交于 **`y₀ ∈ {1, 3}`**，第三方向线强制配对格 `y ≡ y₀ (mod 2)`，故 `e(V(x), U) ≤ 1`，必出 7 手 `DOUBLE-4`。
+  2. 任意未覆盖 `DP(a)` 与 `DM(b)` 若交于 **`y₀ ∈ {0, 4}`**，无竖线同时穿过 `DP(a)\{p}` 与 `DM(b)\{p}`，故 **`e(DP(a), DM(b)) = 0`**，必出 7 手 `DOUBLE-4`。
+  3. 任意未覆盖 `V(x)` 与 `U` 若交于 `y₀ ∈ {0, 2, 4}`，必消耗偶行集合 `{(x,0), (x,2), (x,4)} \ {(x,y₀)}` 的**全部 2 个剩余格**；由鸽笼原理，**任意两个不同 `U, U'` 必冲突**，故 **`deg_{U_graph}(V(x)) ≤ 1`**。
+
+#### C. 轻量单核实验现象（非证明，均 `< 2 min` 且已清 `/tmp`）
+- **`d = 3, k = 7` 平移图检验**：`P = 7` 最优 `6`、`P = 8..16` 最优 `= P`（符合 `|A| + |B| ≤ P`）；`G_3(5)` 三部线图 `U_graph`（`Δ ≤ 2`）在 `P = 12 / 18 / 20` 可达 `13/12, 19/18, 21/20 · P`。
+- **`P = 4` 全配对检验**：`dp₀ = even, dm₀ = odd, v₂ = {4k, 4k+1}, v₁ = {4k+2, 4k+3}` 全部 `1,800/1,800` 配对 `best_fails = 4, survivors = 0`。
+- **`ASYMM_EXACT`（`W_V=[0,0,2,10,64], W_D=[0,1,4,10,64]`）被瞬间击穿**：把 `W(3)` 从 `8` 抬到 `10 > 2 W(2)` 后，`EXACT_dd` 与 `EXACT_es` 在 `S16`（`d = 12`）与 `Z18`（`d = 9`）均被诱杀（`[V3]` 压过 `[D2, D2]`），证明精确指数 `W(3) = 2 W(2) = 8` 不可或缺。对照 **`EX2_dd`**（`W_V=[0,0,2,8,64], W_D=[0,1,4,8,64]`）在 `S16/Z18/T16/V2sp4`（`bw=80, d=16`）全部存活。
+- **`P = 2` 仅 `V + DM`（`DP_0 = 2`）无包裹验证**：全部 `576/576` 配对 `best_fails = 1, survivors = 0`（例：`V(0)=2, V(1)=1, DM(0)=1, DM(1)=1`）。
+
+#### D. 开放问题与下一步纯理论路线
+1. **§36 形式化 `deg_{U_graph}(V(x)) ≤ 1` + `y₀` 禁令**：将上述三条无条件 `d > 0` 引理写入 Lean 4，并继续检查 `v₀ = 0`（如 `DP_0 = ℤ`、`DM_0 = ∅`）在 `P = 4` 与无限 `ℤ` 上是否同样被 `7m` 双四彻底封闭。
+2. **解析 `W(3) = 2 W(2)` 阈值与 `ASYMM_PURE` / `EX2_dd`**：研究为何 `EX2_dd` 存活而 `EXACT_dd` 瞬死，并尝试用 `Alt4` / `T_M` 进一步构造针对 `ASYMM_PURE` / `EX2_dd` 的低手数必胜或局部守和证明。

@@ -3969,5 +3969,849 @@ theorem Alt4_unbounded_c11_ASYMM_PURE (K : Nat) :
 theorem asymmPure_V2_beats_D1D1 :
     (4 : Nat) > 1 + 1 ∧ (1 + 1 : Nat) > 1 := by omega
 
+/-! ## 35. Exact `Δ ≤ 2` Density Theorem on the 5-Regular Bipartite Shift Graph (`G_3(5)` Line Pairs)
+
+Standalone combinatorial theorem (pure Lean 4 kernel, zero Mathlib, zero `sorry`):
+- **`shift5_deg2_bound`**: For ANY `P ≥ 5`, ANY strictly increasing `A : List Nat` in `[0, P)`
+  (length `m`), and ANY decidable complement `C : Nat → Bool` (representing `ℤ/Pℤ \ B`) satisfying:
+  1. `∀ i < m, countP (range 5) (fun r => C ((A[i] + r) % P)) ≥ 3`  (`|B ∩ [a, a+4]| ≤ 2`),
+  2. `∀ x < P, countP (range m) (fun i => (range 5).any (fun r => decide ((A[i] + r) % P = x))) ≥ 3 → C x = true`
+     (`b ∈ B ⇒ |A ∩ [b-4, b]| ≤ 2`),
+  we have **`m ≤ countP (range P) C`** (equivalently, **`|A| + |B| ≤ P`**!).
+- **`shift5_deg2_tight_P6`**: tightness witness at `P = 6` (`A = [0,1,2], B = [0,1,5]`, `|A|+|B| = 6`).
+- **`shift4_deg2_exceeds_P6`**: sharpness of `k = 2d + 1 = 5`: at `k = 4, d = 2, P = 6`,
+  `A = [0,1,2], B = [0,1,4,5]` satisfies `Δ(G[A ∪ B]) ≤ 2` yet `|A| + |B| = 7 > 6`!
+- Application to `G_3(5)` full pairings avoiding 7m `DOUBLE-4` (with `Δ(U_graph) ≤ 2` from §34):
+  whenever both parts are nonempty, `v₀ + dp₀ ≤ P`, `v₀ + dm₀ ≤ P`, `dp₀^even + dm₀^even ≤ P/2`,
+  and `dp₀^odd + dm₀^odd ≤ P/2`! -/
+
+private theorem s5_countP_range_add (f : Nat → Bool) (a b : Nat) :
+    (List.range (a + b)).countP f =
+      (List.range a).countP f + (List.range b).countP (fun r => f (a + r)) := by
+  induction b with
+  | zero => simp
+  | succ b ih =>
+    rw [show a + (b + 1) = (a + b) + 1 by omega, List.range_succ, List.countP_append,
+        List.range_succ, List.countP_append, ih]
+    simp only [List.countP_cons, List.countP_nil]
+    omega
+
+private theorem s5_countP_sub_Ico (f : Nat → Bool) (l₁ l₂ r₁ r₂ : Nat)
+    (hl : l₁ ≤ l₂) (hr : r₂ ≤ r₁) (hle : l₂ ≤ r₂) :
+    (List.range (r₂ - l₂)).countP (fun d => f (l₂ + d)) ≤
+      (List.range (r₁ - l₁)).countP (fun d => f (l₁ + d)) := by
+  have h1 : r₁ - l₁ = (l₂ - l₁) + ((r₂ - l₂) + (r₁ - r₂)) := by omega
+  rw [h1, s5_countP_range_add, s5_countP_range_add]
+  have heq : (fun r => f (l₁ + ((l₂ - l₁) + r))) = (fun r => f (l₂ + r)) := by
+    funext r; congr 1; omega
+  rw [heq]; omega
+
+private theorem s5_countP_split_Ico (f : Nat → Bool) (l m r : Nat) (h1 : l ≤ m) (h2 : m ≤ r) :
+    (List.range (r - l)).countP (fun d => f (l + d)) =
+      (List.range (m - l)).countP (fun d => f (l + d)) +
+      (List.range (r - m)).countP (fun d => f (m + d)) := by
+  have hs : r - l = (m - l) + (r - m) := by omega
+  rw [hs, s5_countP_range_add]
+  have heq : (fun d => f (l + ((m - l) + d))) = (fun d => f (m + d)) := by
+    funext d; congr 1; omega
+  rw [heq]
+
+private theorem s5_countP_add_compl (l : List Nat) (p q : Nat → Bool)
+    (himp : ∀ x, q x = true → p x = true) :
+    l.countP p = l.countP q + l.countP (fun x => p x && !q x) := by
+  induction l with
+  | nil => simp
+  | cons x xs ih =>
+    simp only [List.countP_cons, ih]
+    cases hp : p x <;> cases hq : q x
+    · simp
+    · exfalso; have := himp x hq; rw [hp] at this; cases this
+    · simp; omega
+    · simp; omega
+
+private theorem s5_countP_le_imp (l : List Nat) (p q : Nat → Bool)
+    (h : ∀ x ∈ l, p x = true → q x = true) : l.countP p ≤ l.countP q := by
+  induction l with
+  | nil => simp
+  | cons x xs ih =>
+    simp only [List.countP_cons]
+    have ih' := ih (fun y hy => h y (List.mem_cons_of_mem _ hy))
+    cases hp : p x
+    · simp; omega
+    · have hq := h x (List.mem_cons_self ..) hp
+      simp [hq]; omega
+
+private theorem s5_countP_le_one (l : List Nat) (p : Nat → Bool) (c : Nat)
+    (h : ∀ x ∈ l, p x = true → x = c) (hnd : l.Nodup) : l.countP p ≤ 1 := by
+  induction l with
+  | nil => simp
+  | cons x xs ih =>
+    rw [List.nodup_cons] at hnd
+    simp only [List.countP_cons]
+    cases hp : p x
+    · simp; exact ih (fun y hy => h y (List.mem_cons_of_mem _ hy)) hnd.2
+    · have hx : x = c := h x (List.mem_cons_self ..) hp
+      have h0 : xs.countP p = 0 := by
+        apply List.countP_eq_zero.mpr; intro y hy hpy
+        exact hnd.1 (hx ▸ h y (List.mem_cons_of_mem _ hy) hpy ▸ hy)
+      simp [h0]
+
+private theorem s5_countP_le_two (l : List Nat) (p : Nat → Bool) (c₁ c₂ : Nat)
+    (h : ∀ x ∈ l, p x = true → x = c₁ ∨ x = c₂) (hnd : l.Nodup) : l.countP p ≤ 2 := by
+  induction l with
+  | nil => simp
+  | cons x xs ih =>
+    rw [List.nodup_cons] at hnd
+    simp only [List.countP_cons]
+    cases hp : p x
+    · simp; exact ih (fun y hy => h y (List.mem_cons_of_mem _ hy)) hnd.2
+    · rcases h x (List.mem_cons_self ..) hp with rfl | rfl
+      · have h1 := s5_countP_le_one xs p c₂ (fun y hy hpy => by
+          rcases h y (List.mem_cons_of_mem _ hy) hpy with rfl | rfl
+          · exact absurd hy hnd.1
+          · rfl) hnd.2
+        simp; omega
+      · have h1 := s5_countP_le_one xs p c₁ (fun y hy hpy => by
+          rcases h y (List.mem_cons_of_mem _ hy) hpy with rfl | rfl
+          · rfl
+          · exact absurd hy hnd.1) hnd.2
+        simp; omega
+
+private theorem s5_countP_eq_one_range (n c : Nat) (hc : c < n) :
+    (List.range n).countP (fun x => decide (x = c)) = 1 := by
+  induction n with
+  | zero => omega
+  | succ n ih =>
+    rw [List.range_succ, List.countP_append]; simp only [List.countP_cons, List.countP_nil]
+    by_cases e : n = c
+    · subst e
+      have h0 : (List.range n).countP (fun x => decide (x = n)) = 0 := by
+        apply List.countP_eq_zero.mpr; intro y hy; rw [List.mem_range] at hy; simp; omega
+      simp [h0]
+    · simp [e, ih (by omega)]
+
+private theorem s5_nodup_filter (p : Nat → Bool) : ∀ (l : List Nat), l.Nodup → (l.filter p).Nodup
+  | [], _ => List.nodup_nil
+  | x :: xs, h => by
+    rw [List.nodup_cons] at h
+    rw [List.filter_cons]
+    cases hp : p x
+    · simp only [Bool.false_eq_true, ite_false]; exact s5_nodup_filter p xs h.2
+    · simp only [ite_true, List.nodup_cons]
+      exact ⟨fun hm => h.1 (List.mem_filter.mp hm).1, s5_nodup_filter p xs h.2⟩
+
+private theorem s5_sum_swap (xs ys : List Nat) (f : Nat → Nat → Bool) :
+    (xs.map (fun x => ys.countP (fun y => f x y))).sum =
+      (ys.map (fun y => xs.countP (fun x => f x y))).sum := by
+  induction xs with
+  | nil =>
+    simp only [List.map_nil, List.sum_nil]
+    induction ys with
+    | nil => simp
+    | cons y ys ih =>
+      simp only [List.map_cons, List.sum_cons, List.countP_nil, Nat.zero_add]; exact ih
+  | cons x xs ih =>
+    simp only [List.map_cons, List.sum_cons, ih]
+    clear ih
+    have hstep : ∀ zs : List Nat,
+        zs.countP (fun y => f x y) + (zs.map (fun y => xs.countP (fun z => f z y))).sum =
+          (zs.map (fun y => (x :: xs).countP (fun z => f z y))).sum := by
+      intro zs
+      induction zs with
+      | nil => simp
+      | cons y zs ihz =>
+        simp only [List.countP_cons, List.map_cons, List.sum_cons] at ihz ⊢
+        cases f x y <;> simp only [Bool.false_eq_true, ite_false, ite_true, Nat.add_zero] <;> omega
+    exact hstep ys
+
+private theorem s5_sum_if (ls : List Nat) (p : Nat → Bool) (c : Nat) :
+    (ls.map (fun x => if p x then c else 0)).sum = c * ls.countP p := by
+  induction ls with
+  | nil => simp
+  | cons x xs ih =>
+    simp only [List.map_cons, List.sum_cons, List.countP_cons, ih]
+    cases p x <;> simp [Nat.mul_add] <;> omega
+
+private theorem s5_sum_le (ls : List Nat) (g₁ g₂ : Nat → Nat)
+    (h : ∀ x ∈ ls, g₁ x ≤ g₂ x) : (ls.map g₁).sum ≤ (ls.map g₂).sum := by
+  induction ls with
+  | nil => simp
+  | cons x xs ih =>
+    simp only [List.map_cons, List.sum_cons]
+    have h1 := h x (List.mem_cons_self ..)
+    have h2 := ih (fun y hy => h y (List.mem_cons_of_mem _ hy))
+    omega
+
+private theorem s5_countP_shift_le (M s : Nat) (hM : 0 < M) (f : Nat → Bool) :
+    (List.range M).countP (fun r => f ((s + r) % M)) ≤ (List.range M).countP f := by
+  have hLHS : ((List.range M).map (fun r => (List.range M).countP (fun x => decide (x = (s + r) % M) && f x))).sum =
+      (List.range M).countP (fun r => f ((s + r) % M)) := by
+    rw [show (List.range M).countP (fun r => f ((s + r) % M)) =
+        ((List.range M).map (fun r => if f ((s + r) % M) then 1 else 0)).sum by
+      rw [s5_sum_if, Nat.one_mul]]
+    congr 1; refine List.map_congr_left (fun r _ => ?_)
+    cases hc : f ((s + r) % M)
+    · simp only [Bool.false_eq_true, ite_false]
+      apply List.countP_eq_zero.mpr; intro x _; simp only [Bool.and_eq_true, decide_eq_true_eq]
+      intro ⟨e, hx⟩; rw [e, hc] at hx; cases hx
+    · simp only [ite_true]
+      have hcond : (fun x => decide (x = (s + r) % M) && f x) = (fun x => decide (x = (s + r) % M)) := by
+        funext x; by_cases e : x = (s + r) % M <;> simp [e, hc]
+      rw [hcond]; exact s5_countP_eq_one_range M ((s + r) % M) (Nat.mod_lt _ hM)
+  have hRHS : ((List.range M).map (fun x => (List.range M).countP (fun r => decide (x = (s + r) % M) && f x))).sum ≤
+      (List.range M).countP f := by
+    have := s5_sum_le (List.range M)
+      (fun x => (List.range M).countP (fun r => decide (x = (s + r) % M) && f x))
+      (fun x => if f x then 1 else 0) (fun x _ => by
+        cases hc : f x
+        · simp only [Bool.false_eq_true, ite_false]
+          have h0 : (List.range M).countP (fun r => decide (x = (s + r) % M) && false) = 0 := by
+            apply List.countP_eq_zero.mpr; intro _ _; simp
+          simp
+        · simp only [ite_true]
+          have hs_lt := Nat.mod_lt s hM
+          exact s5_countP_le_one (List.range M) _ ((x + M - s % M) % M) (fun r hr hcond => by
+            rw [List.mem_range] at hr
+            simp only [Bool.and_eq_true, decide_eq_true_eq] at hcond
+            have h1 := hcond.1
+            have hlt : x < M := by rw [h1]; exact Nat.mod_lt _ hM
+            have hmod : (s + r) % M = (s % M + r) % M := by
+              rw [Nat.add_mod s r M, Nat.add_mod (s % M) r M, Nat.mod_mod]
+            rw [hmod] at h1
+            by_cases hwrap : s % M + r < M
+            · rw [Nat.mod_eq_of_lt hwrap] at h1
+              have hval : x + M - s % M = r + M := by omega
+              rw [hval, Nat.add_mod_right, Nat.mod_eq_of_lt hr]
+            · have : (s % M + r) % M = s % M + r - M := by
+                rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
+              rw [this] at h1
+              have hval : x + M - s % M = r := by omega
+              rw [hval, Nat.mod_eq_of_lt hr]) List.nodup_range)
+    rw [s5_sum_if, Nat.one_mul] at this
+    exact this
+  rw [← hLHS, s5_sum_swap]; exact hRHS
+
+private theorem s5_countP_shift_eq (M s : Nat) (hM : 0 < M) (f : Nat → Bool) :
+    (List.range M).countP (fun r => f ((s + r) % M)) = (List.range M).countP f := by
+  apply Nat.le_antisymm (s5_countP_shift_le M s hM f)
+  have hback := s5_countP_shift_le M (M - s % M) hM (fun r => f ((s + r) % M))
+  have hcongr : (List.range M).countP (fun r => f ((s + (M - s % M + r) % M) % M)) =
+      (List.range M).countP f := by
+    refine List.countP_congr ?_
+    intro r hr; rw [List.mem_range] at hr
+    have hs := Nat.mod_lt s hM
+    have hidx : (s + (M - s % M + r) % M) % M = r := by
+      rw [Nat.add_mod s ((M - s % M + r) % M) M, Nat.mod_mod, ← Nat.add_mod]
+      have hdiv := Nat.div_add_mod s M
+      rw [show s + (M - s % M + r) = r + M * (s / M + 1) by rw [Nat.mul_succ]; omega]
+      rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hr]
+    rw [hidx]
+  rw [hcongr] at hback; exact hback
+
+private theorem s5_countP_inj_le (xs : List Nat) (g : Nat → Nat) (M : Nat) (p : Nat → Bool)
+    (hnd : xs.Nodup) (hb : ∀ x ∈ xs, g x < M)
+    (hinj : ∀ x ∈ xs, ∀ y ∈ xs, g x = g y → x = y)
+    (hmem : ∀ x ∈ xs, p (g x) = true) :
+    xs.length ≤ (List.range M).countP p := by
+  have hLHS : (xs.map (fun x => (List.range M).countP (fun y => decide (y = g x)))).sum = xs.length := by
+    have h1 : xs.map (fun x => (List.range M).countP (fun y => decide (y = g x))) = xs.map (fun _ => 1) :=
+      List.map_congr_left (fun x hx => s5_countP_eq_one_range M (g x) (hb x hx))
+    rw [h1]
+    have hs1 : ∀ (ls : List Nat), (ls.map (fun _ => 1)).sum = ls.length := fun ls => by
+      induction ls with
+      | nil => simp
+      | cons _ t ih => simp only [List.map_cons, List.sum_cons, List.length_cons, ih]; omega
+    exact hs1 xs
+  have hRHS : ((List.range M).map (fun y => xs.countP (fun x => decide (y = g x)))).sum ≤
+      (List.range M).countP p := by
+    have := s5_sum_le (List.range M)
+      (fun y => xs.countP (fun x => decide (y = g x)))
+      (fun y => if p y then 1 else 0) (fun y _ => by
+        cases hp : p y
+        · simp only [Bool.false_eq_true, ite_false]
+          have h0 : xs.countP (fun x => decide (y = g x)) = 0 := by
+            apply List.countP_eq_zero.mpr; intro x hx he
+            rw [decide_eq_true_eq] at he; rw [he, hmem x hx] at hp; cases hp
+          simp [h0]
+        · simp only [ite_true]
+          by_cases hex : ∃ x ∈ xs, g x = y
+          · rcases hex with ⟨x0, hx0, he0⟩
+            exact s5_countP_le_one xs _ x0 (fun x hx he =>
+              hinj x hx x0 hx0 ((of_decide_eq_true he).symm.trans he0.symm)) hnd
+          · have h0 : xs.countP (fun x => decide (y = g x)) = 0 := by
+              apply List.countP_eq_zero.mpr; intro x hx he
+              exact hex ⟨x, hx, (of_decide_eq_true he).symm⟩
+            simp [h0])
+    rw [s5_sum_if, Nat.one_mul] at this
+    exact this
+  rw [← hLHS, s5_sum_swap]; exact hRHS
+
+private theorem s5_countP_per_mod (f : Nat → Bool) (m : Nat) (hper : ∀ i, f (i + m) = f i) (x : Nat) :
+    f x = f (x % m) := by
+  by_cases hm : m = 0
+  · subst hm; simp
+  have aux : ∀ q r, f (r + q * m) = f r := by
+    intro q r; induction q with
+    | zero => simp
+    | succ q ih => rw [Nat.succ_mul, ← Nat.add_assoc, hper, ih]
+  have hxd : x = x % m + (x / m) * m := by
+    have := Nat.div_add_mod x m; rw [Nat.mul_comm] at this; omega
+  calc f x = f (x % m + (x / m) * m) := congrArg f hxd
+    _ = f (x % m) := aux (x / m) (x % m)
+
+theorem shift5_deg2_bound (P : Nat) (hP : 5 ≤ P) (A : List Nat)
+    (hAsc : ∀ i j, i < j → j < A.length → A[i]! < A[j]!)
+    (hLtP : ∀ i, i < A.length → A[i]! < P)
+    (C : Nat → Bool)
+    (h1 : ∀ i, i < A.length → (List.range 5).countP (fun r => C ((A[i]! + r) % P)) ≥ 3)
+    (h2 : ∀ x, x < P →
+      (List.range A.length).countP (fun i => (List.range 5).any (fun r => decide ((A[i]! + r) % P = x))) ≥ 3 →
+      C x = true) :
+    A.length ≤ (List.range P).countP C := by
+  let m := A.length
+  by_cases hm0 : m = 0
+  · change m ≤ _; omega
+  by_cases hmsmall : m ≤ 2
+  · have hA0 : 0 < A.length := by omega
+    have hi := h1 0 hA0
+    have hwin1 : (List.range 5).countP (fun r => C ((A[0]! + r) % P)) ≤
+        (List.range P).countP (fun r => C ((A[0]! + r) % P)) := by
+      rw [show P = 5 + (P - 5) by omega, s5_countP_range_add]; omega
+    have hwin2 := s5_countP_shift_le P A[0]! (by omega) C
+    exact Nat.le_trans (by omega : m ≤ 3) (Nat.le_trans hi (Nat.le_trans hwin1 hwin2))
+  have hm3 : 3 ≤ m := by omega
+  let hit : Nat → Nat → Bool := fun i x => (List.range 5).any (fun r => decide ((A[i]! + r) % P = x))
+  let a : Nat → Nat := fun i => A[i % m]! + (i / m) * P
+  have ha_mod : ∀ i, a i % P = A[i % m]! := by
+    intro i; dsimp [a]
+    rw [Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt (hLtP (i % m) (Nat.mod_lt _ (by omega)))]
+  have ha_step : ∀ i, a i < a (i + 1) := by
+    intro i; dsimp [a]
+    by_cases hwrap : i % m + 1 < m
+    · have hq : (i + 1) / m = i / m := by
+        have hd1 := Nat.div_add_mod i m
+        have : i + 1 = m * (i / m) + (i % m + 1) := by omega
+        rw [this, Nat.mul_add_div (by omega), Nat.div_eq_of_lt hwrap, Nat.add_zero]
+      have hr : (i + 1) % m = i % m + 1 := by
+        have hd1 := Nat.div_add_mod i m
+        have : i + 1 = m * (i / m) + (i % m + 1) := by omega
+        rw [this, Nat.mul_add_mod, Nat.mod_eq_of_lt hwrap]
+      rw [hq, hr]; have := hAsc (i % m) (i % m + 1) (by omega) hwrap; omega
+    · have hrm : i % m = m - 1 := by have := Nat.mod_lt i (by omega : 0 < m); omega
+      have hd1 := Nat.div_add_mod i m
+      have hi1 : i + 1 = m * (i / m + 1) := by rw [Nat.mul_succ]; omega
+      have hq : (i + 1) / m = i / m + 1 := by rw [hi1, Nat.mul_div_right _ (by omega)]
+      have hr : (i + 1) % m = 0 := by rw [hi1, Nat.mul_mod_right]
+      rw [hq, hr, Nat.succ_mul]; have := hLtP (i % m) (Nat.mod_lt _ (by omega)); omega
+  have ha_mono : ∀ i j, i ≤ j → a i ≤ a j := by
+    intro i j hij; induction hij with
+    | refl => exact Nat.le_refl _
+    | step _ ih => exact Nat.le_trans ih (Nat.le_of_lt (ha_step _))
+  have ha_lt : ∀ i j, i < j → a i < a j := fun i j hij =>
+    Nat.lt_of_lt_of_le (ha_step i) (ha_mono (i + 1) j (by omega))
+  have ha_period : ∀ i, a (i + m) = a i + P := by
+    intro i; dsimp [a]
+    rw [Nat.add_mod_right i m, Nat.add_div_right i (by omega), Nat.succ_mul]; omega
+  have ha_small : ∀ i, i < m → a i = A[i]! := by
+    intro i hi; dsimp [a]; rw [Nat.mod_eq_of_lt hi, Nat.div_eq_of_lt hi]; simp
+  let good : Nat → Bool := fun i => decide (a i + 5 ≤ a (i + 2))
+  have hgood_per : ∀ i, good (i + m) = good i := by
+    intro i; dsimp [good]
+    rw [show i + m + 2 = (i + 2) + m by omega, ha_period i, ha_period (i + 2)]
+    by_cases h : a i + 5 ≤ a (i + 2) <;> simp [h] <;> omega
+  let inU : Nat → Bool := fun x =>
+    (List.range m).any (fun i => !good i && decide (a (i + 2) % P = x))
+  have hU_sub_C : ∀ x, inU x = true → C x = true := by
+    intro x hx; dsimp [inU] at hx; rw [List.any_eq_true] at hx
+    rcases hx with ⟨i, _, hcond⟩
+    simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq] at hcond
+    rcases hcond with ⟨hng, hax⟩
+    have hlt5 : a (i + 2) < a i + 5 := by dsimp [good] at hng; simp at hng; omega
+    have hxP : x < P := by rw [← hax]; exact Nat.mod_lt _ (by omega)
+    apply h2 x hxP
+    let js : List Nat := [i % m, (i + 1) % m, (i + 2) % m]
+    have hmod_ne : ∀ u v, 1 ≤ v - u → v - u < m → u < v → u % m ≠ v % m := by
+      intro u v h1 h2 huv he
+      have hd1 := Nat.div_add_mod u m; have hd2 := Nat.div_add_mod v m
+      have hdiff : v - u = m * (v / m - u / m) := by rw [Nat.mul_sub_left_distrib]; omega
+      by_cases hq : v / m - u / m = 0
+      · rw [hq, Nat.mul_zero] at hdiff; omega
+      · have : m * 1 ≤ m * (v / m - u / m) := Nat.mul_le_mul_left m (by omega)
+        simp only [Nat.mul_one] at this; omega
+    have hnd : js.Nodup := by
+      have h01 := hmod_ne i (i + 1) (by omega) (by omega) (by omega)
+      have h02 := hmod_ne i (i + 2) (by omega) (by omega) (by omega)
+      have h12 := hmod_ne (i + 1) (i + 2) (by omega) (by omega) (by omega)
+      simp [js, h01, h02, h12]
+    have hle := s5_countP_inj_le js id m (fun j => hit j x) hnd
+      (fun j hj => by
+        simp [js] at hj; rcases hj with rfl | rfl | rfl <;> exact Nat.mod_lt _ (by omega))
+      (fun _ _ _ _ e => e)
+      (fun j hj => by
+        have hsat : ∀ k, k ≤ 2 → hit ((i + k) % m) x = true := by
+          intro k hk; dsimp [hit]; rw [List.any_eq_true]
+          have hle1 := ha_mono (i + k) (i + 2) (by omega)
+          have hle2 := ha_mono i (i + k) (by omega)
+          refine ⟨a (i + 2) - a (i + k), List.mem_range.mpr (by omega), ?_⟩
+          rw [decide_eq_true_eq, ← ha_mod (i + k), Nat.add_mod, Nat.mod_mod, ← Nat.add_mod,
+              show a (i + k) + (a (i + 2) - a (i + k)) = a (i + 2) by omega, hax]
+        simp [js] at hj
+        rcases hj with rfl | rfl | rfl
+        · simpa using hsat 0 (by omega)
+        · exact hsat 1 (by omega)
+        · exact hsat 2 (by omega))
+    simpa [js, hit] using hle
+  by_cases hall : ∀ i, i < m → good i = true
+  · -- Subcase 4a: ALL indices in S! Double-count gives 3m ≤ 2|C| ⇒ m ≤ |C|.
+    have hsum_ge : 3 * m ≤ ((List.range m).map (fun i => (List.range P).countP (fun x => hit i x && C x))).sum := by
+      have hg : ∀ i ∈ List.range m, 3 ≤ (List.range P).countP (fun x => hit i x && C x) := by
+        intro i hi; rw [List.mem_range] at hi
+        let rs := (List.range 5).filter (fun r => C ((A[i]! + r) % P))
+        have hlen : rs.length ≥ 3 := by
+          rw [← List.countP_eq_length_filter]; exact h1 i hi
+        have hle := s5_countP_inj_le rs (fun r => (A[i]! + r) % P) P (fun x => hit i x && C x)
+          (s5_nodup_filter _ _ List.nodup_range)
+          (fun r _ => Nat.mod_lt _ (by omega))
+          (fun r1 hr1 r2 hr2 he => by
+            rw [List.mem_filter, List.mem_range] at hr1 hr2
+            have hAi := hLtP i hi
+            by_cases c1 : A[i]! + r1 < P <;> by_cases c2 : A[i]! + r2 < P
+            · rw [Nat.mod_eq_of_lt c1, Nat.mod_eq_of_lt c2] at he; omega
+            · rw [Nat.mod_eq_of_lt c1, Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)] at he; omega
+            · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt c2] at he; omega
+            · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega),
+                  Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)] at he; omega)
+          (fun r hr => by
+            rw [List.mem_filter, List.mem_range] at hr
+            simp only [Bool.and_eq_true, hr.2, and_true, hit, List.any_eq_true]
+            exact ⟨r, List.mem_range.mpr hr.1, by simp⟩)
+        exact Nat.le_trans hlen hle
+      have := s5_sum_le (List.range m) (fun _ => 3)
+        (fun i => (List.range P).countP (fun x => hit i x && C x)) hg
+      have h3m : ((List.range m).map (fun _ => 3)).sum = 3 * m := by
+        have := s5_sum_if (List.range m) (fun _ => true) 3
+        simpa using this
+      rw [h3m] at this; exact this
+    have hsum_le : ((List.range P).map (fun x => (List.range m).countP (fun i => hit i x && C x))).sum ≤
+        2 * (List.range P).countP C := by
+      have := s5_sum_le (List.range P)
+        (fun x => (List.range m).countP (fun i => hit i x && C x))
+        (fun x => if C x then 2 else 0) (fun x _ => by
+          cases hc : C x
+          · simp only [Bool.false_eq_true, ite_false]
+            have h0 : (List.range m).countP (fun i => hit i x && false) = 0 := by
+              apply List.countP_eq_zero.mpr; intro _ _; simp
+            simp
+          · simp only [ite_true]
+            by_cases hle2 : (List.range m).countP (fun i => hit i x && true) ≤ 2
+            · exact hle2
+            · exfalso
+              have hfl_ge : ((List.range m).filter (fun i => hit i x && true)).length ≥ 3 := by
+                rw [← List.countP_eq_length_filter]; omega
+              have hnd : ((List.range m).filter (fun i => hit i x && true)).Nodup :=
+                s5_nodup_filter _ _ List.nodup_range
+              let fl := (List.range m).filter (fun i => hit i x && true)
+              have hno3 : ∀ u v w, u < m → v < m → w < m → u < v → v < w →
+                  hit u x = true → hit v x = true → hit w x = true → False := by
+                intro u v w hu hv hw huv hvw eu ev ew
+                dsimp [hit] at eu ev ew
+                rw [List.any_eq_true] at eu ev ew
+                rcases eu with ⟨ru, hru, eru⟩; rcases ev with ⟨rv, hrv, erv⟩; rcases ew with ⟨rw_, hrw, erw⟩
+                rw [List.mem_range] at hru hrv hrw
+                rw [decide_eq_true_eq] at eru erv erw
+                have hAu := hLtP u hu; have hAv := hLtP v hv; have hAw := hLtP w hw
+                have hxP : x < P := by rw [← eru]; exact Nat.mod_lt _ (by omega)
+                have hcase : ∀ t r, t < m → r < 5 → (A[t]! + r) % P = x →
+                    A[t]! + r = x ∨ A[t]! + r = x + P := by
+                  intro t r ht hr et; have hAt := hLtP t ht
+                  by_cases hb : A[t]! + r < P
+                  · left; rw [Nat.mod_eq_of_lt hb] at et; exact et
+                  · right; rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)] at et; omega
+                have h1' := hAsc u v huv hv; have h2' := hAsc v w hvw hw
+                have cu := hcase u ru hu hru eru; have cv := hcase v rv hv hrv erv; have cw := hcase w rw_ hw hrw erw
+                rcases cu with cu | cu <;> rcases cv with cv | cv <;> rcases cw with cw | cw
+                · have hg := of_decide_eq_true (hall u hu)
+                  have := ha_mono (u + 2) w (by omega); rw [ha_small u hu, ha_small w hw] at *; omega
+                · have hg := of_decide_eq_true (hall w hw)
+                  have := ha_mono (w + 2) (v + m) (by omega)
+                  rw [ha_period v, ha_small w hw, ha_small v hv] at *; omega
+                · omega
+                · have hg := of_decide_eq_true (hall v hv)
+                  have := ha_mono (v + 2) (u + m) (by omega)
+                  rw [ha_period u, ha_small v hv, ha_small u hu] at *; omega
+                · omega
+                · omega
+                · omega
+                · have hg := of_decide_eq_true (hall u hu)
+                  have := ha_mono (u + 2) w (by omega); rw [ha_small u hu, ha_small w hw] at *; omega
+              match hf : fl with
+              | i0 :: i1 :: i2 :: _ =>
+                change fl.Nodup at hnd
+                rw [hf] at hnd
+                have ⟨h0n, hnd1⟩ := List.nodup_cons.mp hnd
+                have ⟨h1n, _⟩ := List.nodup_cons.mp hnd1
+                have h01 : i0 ≠ i1 := fun e => h0n (by simp [e])
+                have h02 : i0 ≠ i2 := fun e => h0n (by simp [e])
+                have h12 : i1 ≠ i2 := fun e => h1n (by simp [e])
+                have hm0' : i0 ∈ fl := by rw [hf]; simp
+                have hm1' : i1 ∈ fl := by rw [hf]; simp
+                have hm2' : i2 ∈ fl := by rw [hf]; simp
+                rw [List.mem_filter, List.mem_range] at hm0' hm1' hm2'
+                have hi0 := hm0'.1; have hi1 := hm1'.1; have hi2 := hm2'.1
+                have e0 : hit i0 x = true := by simpa using hm0'.2
+                have e1 : hit i1 x = true := by simpa using hm1'.2
+                have e2 : hit i2 x = true := by simpa using hm2'.2
+                by_cases c1 : i0 < i1
+                · by_cases c2 : i1 < i2
+                  · exact hno3 i0 i1 i2 hi0 hi1 hi2 c1 c2 e0 e1 e2
+                  · by_cases c3 : i0 < i2
+                    · exact hno3 i0 i2 i1 hi0 hi2 hi1 c3 (by omega) e0 e2 e1
+                    · exact hno3 i2 i0 i1 hi2 hi0 hi1 (by omega) c1 e2 e0 e1
+                · by_cases c2 : i0 < i2
+                  · exact hno3 i1 i0 i2 hi1 hi0 hi2 (by omega) c2 e1 e0 e2
+                  · by_cases c3 : i1 < i2
+                    · exact hno3 i1 i2 i0 hi1 hi2 hi0 c3 (by omega) e1 e2 e0
+                    · exact hno3 i2 i1 i0 hi2 hi1 hi0 (by omega) (by omega) e2 e1 e0
+              | [] => change fl.length ≥ 3 at hfl_ge; rw [hf] at hfl_ge; simp at hfl_ge
+              | [_] => change fl.length ≥ 3 at hfl_ge; rw [hf] at hfl_ge; simp at hfl_ge
+              | [_, _] => change fl.length ≥ 3 at hfl_ge; rw [hf] at hfl_ge; simp at hfl_ge)
+      rw [s5_sum_if] at this; exact this
+    rw [s5_sum_swap] at hsum_ge; omega
+  -- Subcase 4b: some i0 < m has good i0 = false. Rotate so good' (m - 1) = false!
+  have hex_bad : ∃ i0, i0 < m ∧ good i0 = false := by
+    by_cases h : ∃ i0, i0 < m ∧ good i0 = false
+    · exact h
+    · exfalso; apply hall; intro i hi
+      cases hg : good i
+      · exfalso; exact h ⟨i, hi, hg⟩
+      · rfl
+  rcases hex_bad with ⟨i0, hi0, hng0b⟩
+  let s := (i0 + 1) % m
+  let a' : Nat → Nat := fun j => a (s + j)
+  let good' : Nat → Bool := fun j => decide (a' j + 5 ≤ a' (j + 2))
+  have ha'_eq_good : ∀ j, good' j = good (s + j) := fun j => by
+    change decide (a (s + j) + 5 ≤ a (s + (j + 2))) = decide (a (s + j) + 5 ≤ a (s + j + 2))
+    rw [show s + (j + 2) = s + j + 2 by omega]
+  have ha'_period : ∀ j, a' (j + m) = a' j + P := fun j => by
+    dsimp [a']; rw [show s + (j + m) = (s + j) + m by omega, ha_period]
+  have ha'_mono : ∀ i j, i ≤ j → a' i ≤ a' j := fun i j hij => ha_mono (s + i) (s + j) (by omega)
+  have ha'_lt : ∀ i j, i < j → a' i < a' j := fun i j hij => ha_lt (s + i) (s + j) (by omega)
+  have hlast_false : good' (m - 1) = false := by
+    rw [ha'_eq_good, s5_countP_per_mod good m hgood_per]
+    have hidx : (s + (m - 1)) % m = i0 := by
+      have hs_lt : s < m := Nat.mod_lt (i0 + 1) (by omega : 0 < m)
+      rw [Nat.add_mod s (m - 1) m, Nat.mod_eq_of_lt hs_lt, Nat.mod_eq_of_lt (by omega : m - 1 < m)]
+      by_cases h : i0 + 1 < m
+      · have hs_eq : s = i0 + 1 := Nat.mod_eq_of_lt h
+        rw [hs_eq, show i0 + 1 + (m - 1) = i0 + m by omega, Nat.add_mod_right, Nat.mod_eq_of_lt hi0]
+      · have he : i0 + 1 = m := by omega
+        have hs_eq : s = 0 := by dsimp [s]; rw [he, Nat.mod_self]
+        rw [hs_eq, Nat.zero_add, Nat.mod_eq_of_lt (by omega)]; omega
+    rw [hidx]
+    exact hng0b
+  let inR : Nat → Bool := fun x => C x && !inU x
+  have hinU_char : ∀ j, j < m → ∀ r < 5, good' j = true →
+      inU ((a' j + r) % P) = true →
+      (good' ((j + m - 2) % m) = false ∧ r = 0) ∨
+      (good' ((j + m - 1) % m) = false ∧ a' j + r = a' (j + 1)) := by
+    intro j hj r hr hgj hu; dsimp [inU] at hu; rw [List.any_eq_true] at hu
+    rcases hu with ⟨g, hg, hcond⟩; rw [List.mem_range] at hg
+    simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq] at hcond
+    rcases hcond with ⟨hng, heq⟩
+    have hj_le : j ≤ m - 2 := by
+      by_cases h : j ≤ m - 2
+      · exact h
+      · have ej : j = m - 1 := by omega
+        rw [ej, hlast_false] at hgj; cases hgj
+    have ha'_lt_P : a' j + r < a' 0 + P := by
+      have hg5 : a' j + 5 ≤ a' (j + 2) := of_decide_eq_true hgj
+      have h1' := ha'_mono (j + 2) m (by omega)
+      have h2' := ha'_period 0; rw [Nat.zero_add] at h2'; omega
+    have hs_lt : s < m := Nat.mod_lt (i0 + 1) (by omega : 0 < m)
+    let q := (g + 2 + m - s) % m
+    have hq_lt : q < m := Nat.mod_lt _ (by omega)
+    have hsq : (s + q) % m = (g + 2) % m := by
+      change (s + (g + 2 + m - s) % m) % m = (g + 2) % m
+      rw [Nat.add_mod_mod, show s + (g + 2 + m - s) = g + 2 + m by omega, Nat.add_mod_right]
+    have hqa : a' q % P = a (g + 2) % P := by
+      change a (s + q) % P = a (g + 2) % P; rw [ha_mod, ha_mod, hsq]
+    have hq_bounds : a' 0 ≤ a' q ∧ a' q < a' 0 + P :=
+      ⟨ha'_mono 0 q (by omega), by
+        have h1' := ha'_lt q m hq_lt
+        have h2' := ha'_period 0; rw [Nat.zero_add] at h2'; omega⟩
+    have hq_eq : a' q = a' j + r := by
+      have h1' : a' q % P = (a' j + r) % P := hqa.trans heq
+      have h2' : a' 0 ≤ a' j + r := by have := ha'_mono 0 j (by omega); omega
+      have hmod_le : ∀ u v, u ≤ v → v - u < P → u % P = v % P → u = v := by
+        intro u v huv hlt hmv
+        have hd1 := Nat.div_add_mod u P; have hd2 := Nat.div_add_mod v P
+        have hdiff : v - u = P * (v / P - u / P) := by rw [Nat.mul_sub_left_distrib]; omega
+        by_cases hq0 : v / P - u / P = 0
+        · rw [hq0, Nat.mul_zero] at hdiff; omega
+        · have : P * 1 ≤ P * (v / P - u / P) := Nat.mul_le_mul_left P (by omega)
+          simp only [Nat.mul_one] at this; omega
+      by_cases hle : a' q ≤ a' j + r
+      · exact hmod_le (a' q) (a' j + r) hle (by omega) h1'
+      · exact (hmod_le (a' j + r) (a' q) (by omega) (by omega) h1'.symm).symm
+    have hqj_lo : j ≤ q := by
+      by_cases h : j ≤ q
+      · exact h
+      · have := ha'_lt q j (by omega); omega
+    have hqj_hi : q < j + 2 := by
+      by_cases h : q < j + 2
+      · exact h
+      · have hg5 : a' j + 5 ≤ a' (j + 2) := of_decide_eq_true hgj
+        have := ha'_mono (j + 2) q (by omega); omega
+    have hgood_q : good' ((q + m - 2) % m) = false := by
+      rw [ha'_eq_good, s5_countP_per_mod good m hgood_per]
+      have hmod : (s + (q + m - 2) % m) % m = g := by
+        rw [Nat.add_mod_mod, show s + (q + m - 2) = (s + q) + (m - 2) by omega]
+        rw [Nat.add_mod (s + q) (m - 2) m, hsq, ← Nat.add_mod]
+        rw [show g + 2 + (m - 2) = g + m by omega, Nat.add_mod_right, Nat.mod_eq_of_lt hg]
+      rw [hmod]; exact hng
+    have hq_cases : q = j ∨ q = j + 1 := by omega
+    rcases hq_cases with hqj | hqj
+    · rw [hqj] at hgood_q hq_eq; left; exact ⟨hgood_q, by omega⟩
+    · rw [hqj] at hgood_q hq_eq
+      right; exact ⟨by simpa [show j + 1 + m - 2 = j + m - 1 by omega] using hgood_q, hq_eq.symm⟩
+  have hR_win : ∀ j, j < m → good' j = true →
+      (List.range 5).countP (fun r => inR ((a' j + r) % P)) ≥
+        (if good' ((j + m - 2) % m) && good' ((j + m - 1) % m) then 3
+         else if good' ((j + m - 1) % m) then 2 else 1) := by
+    intro j hj hgj
+    have hC3 : (List.range 5).countP (fun r => C ((a' j + r) % P)) ≥ 3 := by
+      have hm_eq : a' j % P = A[(s + j) % m]! := ha_mod (s + j)
+      have hAP : A[(s + j) % m]! % P = A[(s + j) % m]! := Nat.mod_eq_of_lt (hLtP _ (Nat.mod_lt _ (by omega)))
+      have heq : (fun r => C ((a' j + r) % P)) = (fun r => C ((A[(s + j) % m]! + r) % P)) := by
+        funext r; congr 1
+        rw [Nat.add_mod (a' j) r P, Nat.add_mod (A[(s + j) % m]!) r P, hm_eq, hAP]
+      rw [heq]; exact h1 ((s + j) % m) (Nat.mod_lt _ (by omega))
+    have hsplit := s5_countP_add_compl (List.range 5)
+      (fun r => C ((a' j + r) % P)) (fun r => inU ((a' j + r) % P)) (fun r hr => hU_sub_C _ hr)
+    have hle_U : (List.range 5).countP (fun r => inU ((a' j + r) % P)) ≤
+        (if good' ((j + m - 2) % m) && good' ((j + m - 1) % m) then 0
+         else if good' ((j + m - 1) % m) then 1 else 2) := by
+      cases hg2 : good' ((j + m - 2) % m) <;> cases hg1 : good' ((j + m - 1) % m)
+      · simp only [Bool.false_and, Bool.false_eq_true, ite_false]
+        exact s5_countP_le_two (List.range 5) _ 0 (a' (j + 1) - a' j) (fun r hr hu => by
+          rw [List.mem_range] at hr
+          rcases hinU_char j hj r hr hgj hu with ⟨_, r0⟩ | ⟨_, he⟩
+          · left; exact r0
+          · right; omega) List.nodup_range
+      · simp only [Bool.false_and, Bool.false_eq_true, ite_false, ite_true]
+        exact s5_countP_le_one (List.range 5) _ 0 (fun r hr hu => by
+          rw [List.mem_range] at hr
+          rcases hinU_char j hj r hr hgj hu with ⟨_, r0⟩ | ⟨hf, _⟩
+          · exact r0
+          · rw [hg1] at hf; cases hf) List.nodup_range
+      · simp only [Bool.and_false, Bool.false_eq_true, ite_false]
+        exact s5_countP_le_two (List.range 5) _ 0 (a' (j + 1) - a' j) (fun r hr hu => by
+          rw [List.mem_range] at hr
+          rcases hinU_char j hj r hr hgj hu with ⟨hf, _⟩ | ⟨_, he⟩
+          · rw [hg2] at hf; cases hf
+          · right; omega) List.nodup_range
+      · simp only [Bool.and_self, ite_true]
+        have h0 : (List.range 5).countP (fun r => inU ((a' j + r) % P)) = 0 := by
+          apply List.countP_eq_zero.mpr; intro r hr hu; rw [List.mem_range] at hr
+          rcases hinU_char j hj r hr hgj hu with ⟨hf, _⟩ | ⟨hf, _⟩
+          · rw [hg2] at hf; cases hf
+          · rw [hg1] at hf; cases hf
+        omega
+    cases hg2 : good' ((j + m - 2) % m) <;> cases hg1 : good' ((j + m - 1) % m) <;>
+      simp only [hg2, hg1, Bool.false_and, Bool.and_false, Bool.and_self, Bool.false_eq_true,
+        ite_true, ite_false] at hle_U ⊢ <;>
+      change (List.range 5).countP (fun r => C ((a' j + r) % P) && !inU ((a' j + r) % P)) ≥ _ <;>
+      omega
+  have hind : ∀ (d j : Nat) (b2 : Bool), m - j = d → j ≤ m →
+      (b2 = true → 2 ≤ j ∧ j < m ∧ good' j = true ∧ good' (j - 2) = true ∧ good' (j - 1) = true) →
+      (List.range (m - j)).countP (fun r => good' (j + r)) + (if b2 then 1 else 0) ≤
+        (List.range (a' m - a' j)).countP (fun t => inR ((a' j + t) % P)) := by
+    intro d
+    induction d using Nat.strongRecOn with
+    | ind d ih =>
+      intro j b2 hd hj hb2
+      by_cases hjm : j = m
+      · subst hjm
+        have hbf : b2 = false := by cases b2; rfl; rcases hb2 rfl with ⟨_, hlt, _, _, _⟩; omega
+        simp [hbf]
+      have hj_lt : j < m := by omega
+      have hcount_step : ∀ x, x < m →
+          (List.range (m - x)).countP (fun r => good' (x + r)) =
+            (if good' x then 1 else 0) + (List.range (m - (x + 1))).countP (fun r => good' (x + 1 + r)) := by
+        intro x hx
+        rw [show m - x = 1 + (m - (x + 1)) by omega, s5_countP_range_add]
+        simp only [List.range_succ, List.range_zero, List.nil_append, List.countP_cons, List.countP_nil,
+          show x + 0 = x by omega, show ∀ r, x + (1 + r) = x + 1 + r by intro r; omega]
+        cases good' x <;> simp <;> omega
+      cases b2
+      · simp only [Bool.false_eq_true, ite_false, Nat.add_zero]
+        cases hgj : good' j
+        · rw [hcount_step j hj_lt, hgj]; simp only [Bool.false_eq_true, ite_false, Nat.zero_add]
+          have hsub := ih (m - (j + 1)) (by omega) (j + 1) false rfl (by omega) (by intro h; cases h)
+          simp only [Bool.false_eq_true, ite_false, Nat.add_zero] at hsub
+          exact Nat.le_trans hsub (s5_countP_sub_Ico (fun x => inR (x % P)) (a' j) (a' (j + 1)) (a' m) (a' m)
+            (ha'_mono j (j + 1) (by omega)) (Nat.le_refl _) (ha'_mono (j + 1) m (by omega)))
+        · have hj_le2 : j ≤ m - 2 := by
+            by_cases h : j ≤ m - 2
+            · exact h
+            · have ej : j = m - 1 := by omega
+              rw [ej, hlast_false] at hgj; cases hgj
+          have hg5 : a' j + 5 ≤ a' (j + 2) := of_decide_eq_true hgj
+          have hwin1 : 1 ≤ (List.range 5).countP (fun r => inR ((a' j + r) % P)) := by
+            have := hR_win j hj_lt hgj
+            cases hg2' : good' ((j + m - 2) % m) <;> cases hg1' : good' ((j + m - 1) % m) <;>
+              simp only [hg2', hg1', Bool.false_and, Bool.and_false, Bool.and_self, Bool.false_eq_true, ite_true, ite_false] at this <;> omega
+          cases hgj1 : good' (j + 1)
+          · rw [hcount_step j hj_lt, hgj, hcount_step (j + 1) (by omega), hgj1]
+            simp only [ite_true, Bool.false_eq_true, ite_false, Nat.zero_add]
+            have hrec := ih (m - (j + 2)) (by omega) (j + 2) false rfl (by omega) (by intro h; cases h)
+            simp only [Bool.false_eq_true, ite_false, Nat.add_zero] at hrec
+            have hsp := s5_countP_split_Ico (fun x => inR (x % P)) (a' j) (a' j + 5) (a' m) (by omega)
+              (Nat.le_trans hg5 (ha'_mono (j + 2) m (by omega)))
+            have htail := s5_countP_sub_Ico (fun x => inR (x % P)) (a' j + 5) (a' (j + 2)) (a' m) (a' m)
+              hg5 (Nat.le_refl _) (ha'_mono (j + 2) m (by omega))
+            rw [show a' j + 5 - a' j = 5 by omega] at hsp
+            rw [hsp, show j + 1 + 1 = j + 2 by omega]; omega
+          · have hj1_le2 : j + 1 ≤ m - 2 := by
+              by_cases h : j + 1 ≤ m - 2
+              · exact h
+              · have ej1 : j + 1 = m - 1 := by omega
+                rw [ej1, hlast_false] at hgj1; cases hgj1
+            cases hgj2 : good' (j + 2)
+            · rw [hcount_step j hj_lt, hgj, hcount_step (j + 1) (by omega), hgj1,
+                  hcount_step (j + 2) (by omega), hgj2]
+              simp only [ite_true, Bool.false_eq_true, ite_false, Nat.zero_add]
+              have hrec := ih (m - (j + 3)) (by omega) (j + 3) false rfl (by omega) (by intro h; cases h)
+              simp only [Bool.false_eq_true, ite_false, Nat.add_zero] at hrec
+              have hg5_1 : a' (j + 1) + 5 ≤ a' (j + 3) := of_decide_eq_true hgj1
+              have hwin2 : 2 ≤ (List.range 5).countP (fun r => inR ((a' (j + 1) + r) % P)) := by
+                have := hR_win (j + 1) (by omega) hgj1
+                have hm1 : (j + 1 + m - 1) % m = j := by
+                  rw [show j + 1 + m - 1 = j + m by omega, Nat.add_mod_right, Nat.mod_eq_of_lt hj_lt]
+                rw [hm1, hgj] at this
+                cases hg2' : good' ((j + 1 + m - 2) % m) <;>
+                  simp only [hg2', Bool.false_and, Bool.and_self, Bool.false_eq_true, ite_true, ite_false] at this <;> omega
+              have hsub1 := s5_countP_sub_Ico (fun x => inR (x % P)) (a' j) (a' (j + 1)) (a' m) (a' m)
+                (ha'_mono j (j + 1) (by omega)) (Nat.le_refl _) (ha'_mono (j + 1) m (by omega))
+              have hsp := s5_countP_split_Ico (fun x => inR (x % P)) (a' (j + 1)) (a' (j + 1) + 5) (a' m)
+                (by omega) (Nat.le_trans hg5_1 (ha'_mono (j + 3) m (by omega)))
+              have htail := s5_countP_sub_Ico (fun x => inR (x % P)) (a' (j + 1) + 5) (a' (j + 3)) (a' m) (a' m)
+                hg5_1 (Nat.le_refl _) (ha'_mono (j + 3) m (by omega))
+              rw [show a' (j + 1) + 5 - a' (j + 1) = 5 by omega] at hsp
+              rw [show j + 1 + 1 = j + 2 by omega, show j + 2 + 1 = j + 3 by omega]; omega
+            · rw [hcount_step j hj_lt, hgj, hcount_step (j + 1) (by omega), hgj1]
+              simp only [ite_true]
+              have hrec := ih (m - (j + 2)) (by omega) (j + 2) true rfl (by omega)
+                (by intro _; exact ⟨by omega, by omega, hgj2, by simpa using hgj, by simpa using hgj1⟩)
+              simp only [ite_true] at hrec
+              have hsp := s5_countP_split_Ico (fun x => inR (x % P)) (a' j) (a' j + 5) (a' m)
+                (by omega) (Nat.le_trans hg5 (ha'_mono (j + 2) m (by omega)))
+              have htail := s5_countP_sub_Ico (fun x => inR (x % P)) (a' j + 5) (a' (j + 2)) (a' m) (a' m)
+                hg5 (Nat.le_refl _) (ha'_mono (j + 2) m (by omega))
+              rw [show a' j + 5 - a' j = 5 by omega] at hsp
+              rw [show j + 1 + 1 = j + 2 by omega]; omega
+      · rcases hb2 rfl with ⟨hj2, _, hgj, hgm2, hgm1⟩
+        simp only [ite_true]
+        have hj_le2 : j ≤ m - 2 := by
+          by_cases h : j ≤ m - 2
+          · exact h
+          · have ej : j = m - 1 := by omega
+            rw [ej, hlast_false] at hgj; cases hgj
+        have hg5 : a' j + 5 ≤ a' (j + 2) := of_decide_eq_true hgj
+        have hwin3 : 3 ≤ (List.range 5).countP (fun r => inR ((a' j + r) % P)) := by
+          have := hR_win j hj_lt hgj
+          have hm2 : (j + m - 2) % m = j - 2 := by
+            rw [show j + m - 2 = (j - 2) + m by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+          have hm1 : (j + m - 1) % m = j - 1 := by
+            rw [show j + m - 1 = (j - 1) + m by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+          rw [hm2, hm1, hgm2, hgm1] at this; simpa using this
+        have hsp := s5_countP_split_Ico (fun x => inR (x % P)) (a' j) (a' j + 5) (a' m)
+          (by omega) (Nat.le_trans hg5 (ha'_mono (j + 2) m (by omega)))
+        have htail := s5_countP_sub_Ico (fun x => inR (x % P)) (a' j + 5) (a' (j + 2)) (a' m) (a' m)
+          hg5 (Nat.le_refl _) (ha'_mono (j + 2) m (by omega))
+        rw [show a' j + 5 - a' j = 5 by omega] at hsp
+        rw [hcount_step j hj_lt, hgj, hcount_step (j + 1) (by omega)]
+        simp only [ite_true, show j + 1 + 1 = j + 2 by omega]
+        cases hgj1 : good' (j + 1)
+        · simp only [Bool.false_eq_true, ite_false, Nat.zero_add]
+          have hrec := ih (m - (j + 2)) (by omega) (j + 2) false rfl (by omega) (by intro h; cases h)
+          simp only [Bool.false_eq_true, ite_false, Nat.add_zero] at hrec; omega
+        · simp only [ite_true]
+          have hj1_le2 : j + 1 ≤ m - 2 := by
+            by_cases h : j + 1 ≤ m - 2
+            · exact h
+            · have ej1 : j + 1 = m - 1 := by omega
+              rw [ej1, hlast_false] at hgj1; cases hgj1
+          cases hgj2 : good' (j + 2)
+          · have hrec := ih (m - (j + 2)) (by omega) (j + 2) false rfl (by omega) (by intro h; cases h)
+            simp only [Bool.false_eq_true, ite_false, Nat.add_zero] at hrec; omega
+          · have hj2_lt : j + 2 < m := by omega
+            have hrec := ih (m - (j + 2)) (by omega) (j + 2) true rfl (by omega)
+              (by intro _; exact ⟨by omega, hj2_lt, hgj2, by simpa using hgj, by simpa using hgj1⟩)
+            simp only [ite_true] at hrec; omega
+  have hmain := hind m 0 false (by omega) (by omega) (by intro h; cases h)
+  simp only [Nat.sub_zero, Bool.false_eq_true, ite_false, Nat.add_zero] at hmain
+  have hper0 := ha'_period 0; rw [Nat.zero_add] at hper0
+  rw [hper0, show a' 0 + P - a' 0 = P by omega] at hmain
+  have hR_le := s5_countP_shift_le P (a' 0) (by omega) inR
+  have hS_eq : (List.range m).countP good' = (List.range m).countP good := by
+    have heq : (List.range m).countP good' = (List.range m).countP (fun r => good ((s + r) % m)) :=
+      List.countP_congr (fun r _ => by rw [ha'_eq_good, s5_countP_per_mod good m hgood_per])
+    rw [heq, s5_countP_shift_eq m s (by omega) good]
+  have hU_ge_bad : (List.range m).countP (fun i => !good i) ≤ (List.range P).countP inU := by
+    let bad := (List.range m).filter (fun i => !good i)
+    have hle := s5_countP_inj_le bad (fun i => a (i + 2) % P) P inU
+      (s5_nodup_filter _ _ List.nodup_range)
+      (fun _ _ => Nat.mod_lt _ (by omega))
+      (fun i hi j hj heq => by
+        rw [List.mem_filter, List.mem_range] at hi hj
+        rw [ha_mod, ha_mod] at heq
+        have hidx : (i + 2) % m = (j + 2) % m := by
+          by_cases e : (i + 2) % m = (j + 2) % m
+          · exact e
+          · exfalso
+            by_cases hlt : (i + 2) % m < (j + 2) % m
+            · have := hAsc _ _ hlt (Nat.mod_lt _ (by omega)); omega
+            · have := hAsc _ _ (by omega : (j + 2) % m < (i + 2) % m) (Nat.mod_lt _ (by omega)); omega
+        have hi' := hi.1; have hj' := hj.1
+        by_cases c1 : i + 2 < m <;> by_cases c2 : j + 2 < m
+        · rw [Nat.mod_eq_of_lt c1, Nat.mod_eq_of_lt c2] at hidx; omega
+        · rw [Nat.mod_eq_of_lt c1, Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)] at hidx; omega
+        · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt c2] at hidx; omega
+        · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega),
+              Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)] at hidx; omega)
+      (fun i hi => by
+        rw [List.mem_filter, List.mem_range] at hi
+        dsimp [inU]; rw [List.any_eq_true]
+        exact ⟨i, List.mem_range.mpr hi.1, by simp [hi.2]⟩)
+    rwa [← List.countP_eq_length_filter] at hle
+  have hpart_m : m = (List.range m).countP good + (List.range m).countP (fun i => !good i) := by
+    have := s5_countP_add_compl (List.range m) (fun _ => true) good (fun _ _ => rfl)
+    simpa [Bool.true_and] using this
+  have hpart_C : (List.range P).countP C = (List.range P).countP inU + (List.range P).countP inR :=
+    s5_countP_add_compl (List.range P) C inU hU_sub_C
+  have h0eq : (List.range m).countP (fun r => good' (0 + r)) = (List.range m).countP good' := by simp
+  rw [h0eq, hS_eq] at hmain
+  exact (by omega : m ≤ (List.range P).countP C)
+
+/-- Tightness at `P = 6` (`k = 5, d = 2`): `A = [0,1,2], B = [0,1,5]` attains `|A| + |B| = 6 = P`. -/
+theorem shift5_deg2_tight_P6 :
+    let A : List Nat := [0, 1, 2]
+    let B : List Nat := [0, 1, 5]
+    A.length + B.length = 6 ∧
+    A.all (fun a => (List.range 5).countP (fun r => B.contains ((a + r) % 6)) ≤ 2) = true ∧
+    B.all (fun b => A.countP (fun a => (List.range 5).any (fun r => decide ((a + r) % 6 = b))) ≤ 2) = true := by
+  decide
+
+/-- Sharpness of `k = 2d + 1 = 5`: at `k = 4, d = 2, P = 6`, `A = [0,1,2], B = [0,1,4,5]`
+    satisfies `Δ ≤ 2` yet `|A| + |B| = 7 > 6`! -/
+theorem shift4_deg2_exceeds_P6 :
+    let A : List Nat := [0, 1, 2]
+    let B : List Nat := [0, 1, 4, 5]
+    A.length + B.length = 7 ∧
+    A.all (fun a => (List.range 4).countP (fun r => B.contains ((a + r) % 6)) ≤ 2) = true ∧
+    B.all (fun b => A.countP (fun a => (List.range 4).any (fun r => decide ((a + r) % 6 = b))) ≤ 2) = true := by
+  decide
+
 end Strip5Theory
 end Wuziqi
