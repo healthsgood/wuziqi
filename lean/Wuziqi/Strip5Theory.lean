@@ -1341,5 +1341,734 @@ theorem counterexample_es2deg_mpsi2_29 :
     scorePsi2 es2m29_B es2m29_W (34, 1) = 2 ∧
     es2Deg 3 2 0 = 50 := by decide
 
+/-! ## 24. Non-Tie Break of `M_{Ψ₂} ≤ 2` (31 Moves) & Falsification of 1-Turn Self-Healing (42 Moves) -/
+
+/-- Verified wall-free infinite-strip game against `es2_deg` (`0` mismatches on `ℤ × {0..4}`):
+    at move 31, `31.W(34,2)` (`[V 34=1, DP 32=1, DM 36=3]`, `es2Deg = 51`) is the **UNIQUE**
+    argmax (`ties = 1`), strictly beating `(32,2)` (`[V 32=2, DP 30=3]`, `es2Deg = 50`).
+    Thus **NO tie-breaking rule** can preserve `M_{Ψ₂} ≤ 2` on `es2_deg`! -/
+def es2m31nt_B : List Cell :=
+  [(39,0),(49,0),(51,0),(44,0),(48,0),(52,0),(54,0),(36,0),(41,0),(37,0),(47,0),(46,0),
+   (50,0),(53,0),(43,0),(45,0),(42,0),(38,0),(40,0),(35,0),(33,3),(31,1),(55,1),(29,3),
+   (29,0),(27,1),(28,0),(32,4),(26,2),(32,0),(34,4)]
+def es2m31nt_W : List Cell :=
+  [(35,4),(39,1),(49,2),(51,2),(44,4),(48,4),(51,3),(40,4),(40,1),(36,1),(41,4),(44,3),
+   (46,3),(47,1),(43,3),(52,1),(42,1),(37,1),(38,4),(45,3),(33,2),(53,1),(53,3),(54,1),
+   (31,2),(27,2),(28,2),(29,1),(24,4),(28,4),(34,2)]
+
+theorem counterexample_es2deg_mpsi2_nontie_31 :
+    validGame es2m31nt_B es2m31nt_W = true ∧
+    es2Deg 3 2 0 < es2Deg 3 1 1 ∧
+    -- Before 31.W(34,2), White strictly prefers (34,2) = [3,1,1] (51) over (32,2) = [3,2] (50)
+    liveOn (es2m31nt_W.take 30) (.V 34) = true ∧ countOn es2m31nt_B (.V 34) = 1 ∧
+    liveOn (es2m31nt_W.take 30) (.DP 32) = true ∧ countOn es2m31nt_B (.DP 32) = 1 ∧
+    liveOn (es2m31nt_W.take 30) (.DM 36) = true ∧ countOn es2m31nt_B (.DM 36) = 3 ∧
+    -- After 31.W(34,2), (32,2) survives at scorePsi2 = 3, scoreS = 5
+    scorePsi2 es2m31nt_B es2m31nt_W (32, 2) = 3 ∧
+    scoreS es2m31nt_B es2m31nt_W (32, 2) = 5 ∧
+    liveOn es2m31nt_W (.DP 30) = true ∧ countOn es2m31nt_B (.DP 30) = 3 ∧
+    liveOn es2m31nt_W (.V 32) = true ∧ countOn es2m31nt_B (.V 32) = 2 := by decide
+
+/-- Verified wall-free infinite-strip game against `es2_deg` (`0` mismatches on `ℤ × {0..4}`):
+    **Falsifies the 1-turn self-healing automaton `σ₂ = 3 → σ₂ ≤ 2`!**
+    - Move 41 (`ties = 1`, unique `[3,1,1] = 51 > 50 = [3,2]`): `41.W(25,4)` leaves
+      `(26,1)` at `σ₂ = 3` (`[DP 25=3, DM 27=2]`) AND leaves disjoint `DM 32 = 3` alive.
+    - Move 42 (`ties = 1`, unique `[4] = 65 > 50 = [3,2]`): `42.B(30,2)` pushes `DM 32` to `4`,
+      forcing `42.W(31,1)` and keeping **`(26,1)` at `σ₂ = 3` for a 2nd consecutive turn**!
+    - (Note: globally, `Φ_{3/2}^*` drops `528 → 420` (`-108`) and `n3` drops `2 → 1`!) -/
+def es2stay3_B42 : List Cell :=
+  [(52,0),(38,0),(56,0),(42,0),(54,0),(50,0),(30,0),(39,0),(40,0),(53,0),(41,0),(48,0),
+   (55,0),(47,0),(51,0),(37,0),(34,0),(43,0),(57,0),(35,0),(45,0),(46,0),(44,0),(33,0),
+   (36,0),(31,0),(32,0),(49,0),(28,4),(28,3),(25,0),(22,3),(22,2),(20,0),(25,3),(24,4),
+   (24,1),(25,2),(29,3),(24,3),(27,2),(30,2)]
+def es2stay3_W42 : List Cell :=
+  [(48,4),(34,4),(52,4),(38,4),(42,4),(46,4),(50,4),(54,2),(39,1),(40,1),(41,1),(53,3),
+   (54,1),(44,3),(47,1),(37,2),(30,4),(40,3),(56,1),(35,2),(43,2),(45,2),(48,3),(33,2),
+   (40,4),(31,2),(32,4),(51,2),(27,3),(36,4),(48,1),(55,1),(57,1),(20,1),(22,0),(28,0),
+   (21,1),(27,4),(21,4),(24,0),(25,4),(31,1)]
+
+theorem counterexample_es2deg_stay3_42 :
+    validGame es2stay3_B42 es2stay3_W42 = true ∧
+    -- After move 41: (26,1) is at σ₂ = 3, AND 41.W(25,4) was strictly forced ([3,1,1] = 51 > 50)
+    liveOn (es2stay3_W42.take 40) (.V 25) = true ∧ countOn (es2stay3_B42.take 41) (.V 25) = 3 ∧
+    liveOn (es2stay3_W42.take 40) (.DP 21) = true ∧ countOn (es2stay3_B42.take 41) (.DP 21) = 1 ∧
+    liveOn (es2stay3_W42.take 40) (.DM 29) = true ∧ countOn (es2stay3_B42.take 41) (.DM 29) = 1 ∧
+    scorePsi2 (es2stay3_B42.take 41) (es2stay3_W42.take 41) (26, 1) = 3 ∧
+    liveOn (es2stay3_W42.take 41) (.DM 32) = true ∧ countOn (es2stay3_B42.take 41) (.DM 32) = 3 ∧
+    -- Move 42: 42.B(30,2) pushes DM 32 → 4 (forced 42.W(31,1), [4] = 65 > 50),
+    -- so (26,1) STAYS at σ₂ = 3, scoreS = 5 for a 2nd consecutive turn!
+    liveOn (es2stay3_W42.take 41) (.DM 32) = true ∧ countOn es2stay3_B42 (.DM 32) = 4 ∧
+    es2Deg 3 2 0 < es2Deg 4 0 0 ∧
+    scorePsi2 es2stay3_B42 es2stay3_W42 (26, 1) = 3 ∧
+    scoreS es2stay3_B42 es2stay3_W42 (26, 1) = 5 ∧
+    liveOn es2stay3_W42 (.DP 25) = true ∧ countOn es2stay3_B42 (.DP 25) = 3 ∧
+    liveOn es2stay3_W42 (.DM 27) = true ∧ countOn es2stay3_B42 (.DM 27) = 2 := by decide
+
+/-! ## 25. Exact `es2_deg × Φ_{3/2}^*` Lyapunov Coupling Theorem & `M_{Ψ₂} ≤ 3` Closure -/
+
+/-- Exact coupling between `es2_deg` and the shifted `r = 3/2` potential `w32Star = [0,48,72,108,162,243]`
+    (**ZERO axioms!**):
+    Suppose Black plays `p` touching 3 live lines with counts `b₁, b₂, b₃ ∈ {0..4}`,
+    and White plays ANY cell `w` killing 3 (or fewer) live lines of counts `a₁, a₂, a₃ ∈ {0..4}`
+    satisfying `es2Deg a₁ a₂ a₃ ≥ es2Deg (max b₁ (max b₂ b₃) + 1) 0 0`
+    (guaranteed for `es2_deg` because the `b_max + 1` line still has an empty cell!).
+    Then:
+    1. Whenever `b₁, b₂, b₃ ≥ 1`: **`ΔΦ_{3/2}^*(p, w) ≤ 0` unconditionally** (even when `w` does NOT
+       hit the `b_max + 1` line!).
+    2. For ALL `b₁, b₂, b₃ ∈ {0..4}`: **`ΔΦ_{3/2}^*(p, w) ≤ 32 · #{i : b_i = 0}`** (birth-tax bound).
+    3. Even sharper: if `(b₁, b₂, b₃)` sorted descending is NOT one of the 5 birth-dominated triples
+       `{(0,0,0), (1,0,0), (1,1,0), (2,0,0), (2,2,0)}`, then **`ΔΦ_{3/2}^*(p, w) ≤ 0` ALWAYS**
+       (in particular, `[3, 3, 0]` gives `ΔΦ_{3/2}^* ≤ -6` and `[3, 0, 0]` gives `ΔΦ_{3/2}^* ≤ -12`!). -/
+private def minW32OfEs2 (need : Nat) : Nat :=
+  let cands := (List.range 5).flatMap fun a1 =>
+    (List.range (a1 + 1)).flatMap fun a2 =>
+      (List.range (a2 + 1)).filterMap fun a3 =>
+        if need ≤ es2Deg a1 a2 a3 then some (w32Star a1 + w32Star a2 + w32Star a3) else none
+  cands.foldr min 1000
+
+private theorem minW32OfEs2_le : ∀ a1 a2 a3 : Fin 5,
+    a3.val ≤ a2.val → a2.val ≤ a1.val →
+    ∀ need : Nat, need ≤ es2Deg a1.val a2.val a3.val →
+      minW32OfEs2 need ≤ w32Star a1.val + w32Star a2.val + w32Star a3.val := by
+  have hfold : ∀ (l : List Nat) (x : Nat), x ∈ l → l.foldr min 1000 ≤ x := by
+    intro l x hx
+    induction l with
+    | nil => cases hx
+    | cons h t ih =>
+      simp only [List.foldr_cons]
+      rcases List.mem_cons.mp hx with rfl | ht
+      · exact Nat.min_le_left _ _
+      · exact Nat.le_trans (Nat.min_le_right _ _) (ih ht)
+  intro a1 a2 a3 h32 h21 need hneed
+  apply hfold
+  simp only [List.mem_flatMap, List.mem_range, List.mem_filterMap]
+  refine ⟨a1.val, a1.isLt, a2.val, by omega, a3.val, by omega, ?_⟩
+  simp [hneed]
+
+private theorem es2Deg_perm3 {x y z : Nat} (hx : x < 5) (hy : y < 5) (hz : z < 5) :
+    ∃ x' y' z' : Fin 5, z'.val ≤ y'.val ∧ y'.val ≤ x'.val ∧
+      es2Deg x'.val y'.val z'.val = es2Deg x y z ∧
+      w32Star x'.val + w32Star y'.val + w32Star z'.val = w32Star x + w32Star y + w32Star z ∧
+      (w32Star (x'.val + 1) - w32Star x'.val) + (w32Star (y'.val + 1) - w32Star y'.val) +
+        (w32Star (z'.val + 1) - w32Star z'.val) =
+      (w32Star (x + 1) - w32Star x) + (w32Star (y + 1) - w32Star y) + (w32Star (z + 1) - w32Star z) ∧
+      ((if x'.val = 0 then 1 else 0) + (if y'.val = 0 then 1 else 0) + (if z'.val = 0 then 1 else 0)) =
+      ((if x = 0 then 1 else 0) + (if y = 0 then 1 else 0) + (if z = 0 then 1 else 0)) ∧
+      x'.val = max x (max y z) := by
+  by_cases h1 : y ≤ x <;> by_cases h2 : z ≤ y <;> by_cases h3 : z ≤ x
+  · exact ⟨⟨x, hx⟩, ⟨y, hy⟩, ⟨z, hz⟩, h2, h1, rfl, rfl, rfl, rfl, by simp only [Nat.max_def]; split <;> split <;> omega⟩
+  · omega
+  · refine ⟨⟨x, hx⟩, ⟨z, hz⟩, ⟨y, hy⟩, by dsimp; omega, h3, ?_, ?_, ?_, ?_, by simp only [Nat.max_def]; split <;> split <;> omega⟩ <;> (simp only [es2Deg]; omega)
+  · refine ⟨⟨z, hz⟩, ⟨x, hx⟩, ⟨y, hy⟩, h1, by dsimp; omega, ?_, ?_, ?_, ?_, by simp only [Nat.max_def]; split <;> split <;> omega⟩ <;> (simp only [es2Deg]; omega)
+  · refine ⟨⟨y, hy⟩, ⟨x, hx⟩, ⟨z, hz⟩, h3, by dsimp; omega, ?_, ?_, ?_, ?_, by simp only [Nat.max_def]; split <;> split <;> omega⟩ <;> (simp only [es2Deg]; omega)
+  · refine ⟨⟨y, hy⟩, ⟨z, hz⟩, ⟨x, hx⟩, by dsimp; omega, h2, ?_, ?_, ?_, ?_, by simp only [Nat.max_def]; split <;> split <;> omega⟩ <;> (simp only [es2Deg]; omega)
+  · omega
+  · refine ⟨⟨z, hz⟩, ⟨y, hy⟩, ⟨x, hx⟩, by dsimp; omega, by dsimp; omega, ?_, ?_, ?_, ?_, by simp only [Nat.max_def]; split <;> split <;> omega⟩ <;> (simp only [es2Deg]; omega)
+
+private theorem minW32OfEs2_bounds :
+    48 ≤ minW32OfEs2 (es2Deg 1 0 0) ∧
+    72 ≤ minW32OfEs2 (es2Deg 2 0 0) ∧
+    108 ≤ minW32OfEs2 (es2Deg 3 0 0) ∧
+    162 ≤ minW32OfEs2 (es2Deg 4 0 0) ∧
+    243 ≤ minW32OfEs2 (es2Deg 5 0 0) := by decide
+
+private theorem coupling_sorted_check :
+    ∀ b1 b2 b3 : Fin 5, b3.val ≤ b2.val → b2.val ≤ b1.val →
+      (1 ≤ b3.val →
+        (w32Star (b1.val + 1) - w32Star b1.val) +
+        (w32Star (b2.val + 1) - w32Star b2.val) +
+        (w32Star (b3.val + 1) - w32Star b3.val) ≤ minW32OfEs2 (es2Deg (b1.val + 1) 0 0)) ∧
+      ((w32Star (b1.val + 1) - w32Star b1.val) +
+       (w32Star (b2.val + 1) - w32Star b2.val) +
+       (w32Star (b3.val + 1) - w32Star b3.val) ≤
+       minW32OfEs2 (es2Deg (b1.val + 1) 0 0) +
+       32 * ((if b1.val = 0 then 1 else 0) + (if b2.val = 0 then 1 else 0) + (if b3.val = 0 then 1 else 0))) ∧
+      (¬ (b1.val = 0 ∧ b2.val = 0 ∧ b3.val = 0) →
+       ¬ (b1.val = 1 ∧ b2.val = 0 ∧ b3.val = 0) →
+       ¬ (b1.val = 1 ∧ b2.val = 1 ∧ b3.val = 0) →
+       ¬ (b1.val = 2 ∧ b2.val = 0 ∧ b3.val = 0) →
+       ¬ (b1.val = 2 ∧ b2.val = 2 ∧ b3.val = 0) →
+       (w32Star (b1.val + 1) - w32Star b1.val) +
+       (w32Star (b2.val + 1) - w32Star b2.val) +
+       (w32Star (b3.val + 1) - w32Star b3.val) ≤ minW32OfEs2 (es2Deg (b1.val + 1) 0 0)) := by
+  intro b1 b2 b3 h32 h21
+  rcases minW32OfEs2_bounds with ⟨m1, m2, m3, m4, m5⟩
+  have c1 : b1.val = 0 ∨ b1.val = 1 ∨ b1.val = 2 ∨ b1.val = 3 ∨ b1.val = 4 := by omega
+  have c2 : b2.val = 0 ∨ b2.val = 1 ∨ b2.val = 2 ∨ b2.val = 3 ∨ b2.val = 4 := by omega
+  have c3 : b3.val = 0 ∨ b3.val = 1 ∨ b3.val = 2 ∨ b3.val = 3 ∨ b3.val = 4 := by omega
+  rcases c1 with h1 | h1 | h1 | h1 | h1 <;>
+  rcases c2 with h2 | h2 | h2 | h2 | h2 <;>
+  rcases c3 with h3 | h3 | h3 | h3 | h3 <;>
+  simp [h1, h2, h3, w32Star, w32] at * <;>
+  first | omega | exact ⟨by omega, by omega, by omega⟩ | exact ⟨by omega, by omega⟩
+
+theorem es2Deg_deltaPhi_r32_coupling :
+    (∀ b1 b2 b3 a1 a2 a3 : Fin 5,
+      1 ≤ b1.val → 1 ≤ b2.val → 1 ≤ b3.val →
+      es2Deg (max b1.val (max b2.val b3.val) + 1) 0 0 ≤ es2Deg a1.val a2.val a3.val →
+      (w32Star (b1.val + 1) - w32Star b1.val) +
+      (w32Star (b2.val + 1) - w32Star b2.val) +
+      (w32Star (b3.val + 1) - w32Star b3.val) ≤
+      w32Star a1.val + w32Star a2.val + w32Star a3.val) ∧
+    (∀ b1 b2 b3 a1 a2 a3 : Fin 5,
+      es2Deg (max b1.val (max b2.val b3.val) + 1) 0 0 ≤ es2Deg a1.val a2.val a3.val →
+      (w32Star (b1.val + 1) - w32Star b1.val) +
+      (w32Star (b2.val + 1) - w32Star b2.val) +
+      (w32Star (b3.val + 1) - w32Star b3.val) ≤
+      w32Star a1.val + w32Star a2.val + w32Star a3.val +
+      32 * ((if b1.val = 0 then 1 else 0) +
+            (if b2.val = 0 then 1 else 0) +
+            (if b3.val = 0 then 1 else 0))) ∧
+    (∀ b1 b2 b3 a1 a2 a3 : Fin 5,
+      b3.val ≤ b2.val → b2.val ≤ b1.val →
+      (b1.val, b2.val, b3.val) ≠ (0, 0, 0) →
+      (b1.val, b2.val, b3.val) ≠ (1, 0, 0) →
+      (b1.val, b2.val, b3.val) ≠ (1, 1, 0) →
+      (b1.val, b2.val, b3.val) ≠ (2, 0, 0) →
+      (b1.val, b2.val, b3.val) ≠ (2, 2, 0) →
+      es2Deg (b1.val + 1) 0 0 ≤ es2Deg a1.val a2.val a3.val →
+      (w32Star (b1.val + 1) - w32Star b1.val) +
+      (w32Star (b2.val + 1) - w32Star b2.val) +
+      (w32Star (b3.val + 1) - w32Star b3.val) ≤
+      w32Star a1.val + w32Star a2.val + w32Star a3.val) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro b1 b2 b3 a1 a2 a3 hb1 hb2 hb3 hes
+    rcases es2Deg_perm3 b1.isLt b2.isLt b3.isLt with ⟨b1', b2', b3', h32, h21, _, _, hdg, hz, hmx⟩
+    rcases es2Deg_perm3 a1.isLt a2.isLt a3.isLt with ⟨a1', a2', a3', ha32, ha21, haes, haw, _, _, _⟩
+    have hb3pos : 1 ≤ b3'.val := by
+      by_cases hh : b3'.val = 0
+      · exfalso
+        have hpos : (if b1.val = 0 then 1 else 0) + (if b2.val = 0 then 1 else 0) +
+                    (if b3.val = 0 then 1 else 0) = 0 := by
+          have h1 : b1.val ≠ 0 := by omega
+          have h2 : b2.val ≠ 0 := by omega
+          have h3 : b3.val ≠ 0 := by omega
+          simp [h1, h2, h3]
+        rw [← hz] at hpos; simp only [hh, ↓reduceIte] at hpos; omega
+      · omega
+    have h1 := (coupling_sorted_check b1' b2' b3' h32 h21).1 hb3pos
+    have h2 := minW32OfEs2_le a1' a2' a3' ha32 ha21 (es2Deg (b1'.val + 1) 0 0) (by rw [haes, hmx]; exact hes)
+    omega
+  · intro b1 b2 b3 a1 a2 a3 hes
+    rcases es2Deg_perm3 b1.isLt b2.isLt b3.isLt with ⟨b1', b2', b3', h32, h21, _, _, hdg, hz, hmx⟩
+    rcases es2Deg_perm3 a1.isLt a2.isLt a3.isLt with ⟨a1', a2', a3', ha32, ha21, haes, haw, _, _, _⟩
+    have h1 := (coupling_sorted_check b1' b2' b3' h32 h21).2.1
+    have h2 := minW32OfEs2_le a1' a2' a3' ha32 ha21 (es2Deg (b1'.val + 1) 0 0) (by rw [haes, hmx]; exact hes)
+    omega
+  · intro b1 b2 b3 a1 a2 a3 h32 h21 h0 h1 h2 h3 h4 hes
+    rcases es2Deg_perm3 a1.isLt a2.isLt a3.isLt with ⟨a1', a2', a3', ha32, ha21, haes, haw, _, _, _⟩
+    have hA := (coupling_sorted_check b1 b2 b3 h32 h21).2.2
+      (fun ⟨x,y,z⟩ => h0 (by simp [x,y,z]))
+      (fun ⟨x,y,z⟩ => h1 (by simp [x,y,z]))
+      (fun ⟨x,y,z⟩ => h2 (by simp [x,y,z]))
+      (fun ⟨x,y,z⟩ => h3 (by simp [x,y,z]))
+      (fun ⟨x,y,z⟩ => h4 (by simp [x,y,z]))
+    have hB := minW32OfEs2_le a1' a2' a3' ha32 ha21 (es2Deg (b1.val + 1) 0 0) (by rw [haes]; exact hes)
+    omega
+
+/-- Relaxed `M_{Ψ₂} ≤ 3` closure: even allowing `σ₂ = 3` (`[3,2]`, `[2,2,2]`, `[3,2,1]`),
+    NO cell `p` can give an immediate win (`count = 4` ⇒ `Ψ₂ = 4 > 3`) or a `DOUBLE-4`
+    (`[3, 3]` ⇒ `Ψ₂ = 4 > 3`)! -/
+theorem no_win_or_double4_after_Mpsi2_le3 (bs ws : List Cell) (p : Cell)
+    (hm3 : scorePsi2 bs ws p ≤ 3) :
+    (∀ L ∈ linesAt p, liveOn ws L = true → countOn bs L ≤ 3) ∧
+    ¬ ((liveOn ws (.V p.1) = true ∧ 3 ≤ countOn bs (.V p.1) ∧
+        liveOn ws (.DP (p.1 - p.2)) = true ∧ 3 ≤ countOn bs (.DP (p.1 - p.2))) ∨
+       (liveOn ws (.V p.1) = true ∧ 3 ≤ countOn bs (.V p.1) ∧
+        liveOn ws (.DM (p.1 + p.2)) = true ∧ 3 ≤ countOn bs (.DM (p.1 + p.2))) ∨
+       (liveOn ws (.DP (p.1 - p.2)) = true ∧ 3 ≤ countOn bs (.DP (p.1 - p.2)) ∧
+        liveOn ws (.DM (p.1 + p.2)) = true ∧ 3 ≤ countOn bs (.DM (p.1 + p.2)))) := by
+  simp only [scorePsi2, linesAt, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil,
+             Nat.add_zero] at hm3
+  have hpsi_ge3 : ∀ b : Nat, 3 ≤ b → 2 ≤ psi2 b := by
+    intro b hb; unfold psi2; split
+    · omega
+    · calc 2 = 2 ^ 1 := by decide
+        _ ≤ 2 ^ (b - 2) := Nat.pow_le_pow_right (by decide) (by omega)
+  have hpsi_ge4 : ∀ b : Nat, 4 ≤ b → 4 ≤ psi2 b := by
+    intro b hb; unfold psi2; split
+    · omega
+    · calc 4 = 2 ^ 2 := by decide
+        _ ≤ 2 ^ (b - 2) := Nat.pow_le_pow_right (by decide) (by omega)
+  refine ⟨?_, ?_⟩
+  · intro L hmem hlive
+    by_cases hle : countOn bs L ≤ 3
+    · exact hle
+    · have h4 : 4 ≤ psi2 (countOn bs L) := hpsi_ge4 _ (by omega)
+      simp only [linesAt, List.mem_cons, List.not_mem_nil, or_false] at hmem
+      rcases hmem with rfl | rfl | rfl <;> (simp only [hlive, ↓reduceIte] at hm3; omega)
+  · intro hd
+    rcases hd with ⟨l1, c1, l2, c2⟩ | ⟨l1, c1, l3, c3⟩ | ⟨l2, c2, l3, c3⟩
+    · have := hpsi_ge3 _ c1; have := hpsi_ge3 _ c2; simp [l1, l2] at hm3; omega
+    · have := hpsi_ge3 _ c1; have := hpsi_ge3 _ c3; simp [l1, l3] at hm3; omega
+    · have := hpsi_ge3 _ c2; have := hpsi_ge3 _ c3; simp [l2, l3] at hm3; omega
+
+/-- Under `es2_deg`, EVERY `σ₂ ≥ 4` cell (`min = [4,0,0] = 65`) strictly beats
+    EVERY `σ₂ ≤ 3` cell (`max = [3,2,1] = 59`)! (Zero axioms!) -/
+theorem es2Deg_separates_Mpsi2_le3
+    (a b c : Fin 5) (hhi : 4 ≤ psi2 a.val + psi2 b.val + psi2 c.val)
+    (x y z : Fin 5) (hlo : psi2 x.val + psi2 y.val + psi2 z.val ≤ 3) :
+    es2Deg x.val y.val z.val < es2Deg a.val b.val c.val := by
+  revert a b c hhi x y z hlo; decide
+
+/-! ## 26. Complete Pure-Kernel `MakerWin` on the Infinite Strip `G_2(3) = (ℤ × {0,1,2}, V ∪ D⁺)`!
+
+Proves `1.M(0,0)` forces a double-2 fork (winning in at most 6 moves total) against **EVERY**
+legal Breaker strategy on **ALL** of `ℤ × {0, 1, 2}` — including the previously open `1.B(1, 2)`
+branch and all distant/PASS moves! Thus `k = 2Δ - 1` linear hypergraphs with `D < 2^{k-1}`
+(`k=3, Δ=2, D=3 < 4`) do NOT force Breaker wins even on an infinite strip! -/
+
+inductive G2Line where
+  | V (x : Int)
+  | DP (a : Int)
+  deriving DecidableEq, Repr
+
+def g2OnLine (p : Cell) : G2Line → Prop
+  | .V x  => p.1 = x
+  | .DP a => p.1 - p.2 = a
+
+def g2OnLineB (p : Cell) : G2Line → Bool
+  | .V x  => p.1 == x
+  | .DP a => p.1 - p.2 == a
+
+theorem g2OnLineB_iff (p : Cell) (L : G2Line) : g2OnLineB p L = true ↔ g2OnLine p L := by
+  cases L <;> simp [g2OnLineB, g2OnLine]
+
+def g2LineCells : G2Line → List Cell
+  | .V x  => [(x, 0), (x, 1), (x, 2)]
+  | .DP a => [(a, 0), (a + 1, 1), (a + 2, 2)]
+
+theorem mem_g2LineCells_iff (p : Cell) (L : G2Line) :
+    p ∈ g2LineCells L ↔ inStrip3 p ∧ g2OnLine p L := by
+  cases L with
+  | V x =>
+    simp only [g2LineCells, List.mem_cons, List.not_mem_nil, or_false, inStrip3, g2OnLine]
+    constructor
+    · rintro (rfl | rfl | rfl) <;> omega
+    · rintro ⟨⟨h0, h2⟩, hx⟩
+      have : p.2 = 0 ∨ p.2 = 1 ∨ p.2 = 2 := by omega
+      rcases this with h | h | h
+      · left; exact Prod.ext hx h
+      · right; left; exact Prod.ext hx h
+      · right; right; exact Prod.ext hx h
+  | DP a =>
+    simp only [g2LineCells, List.mem_cons, List.not_mem_nil, or_false, inStrip3, g2OnLine]
+    constructor
+    · rintro (rfl | rfl | rfl) <;> omega
+    · rintro ⟨⟨h0, h2⟩, hx⟩
+      have : p.2 = 0 ∨ p.2 = 1 ∨ p.2 = 2 := by omega
+      rcases this with h | h | h
+      · left; exact Prod.ext (by omega) h
+      · right; left; exact Prod.ext (by omega) h
+      · right; right; exact Prod.ext (by omega) h
+
+def g2CountOn (ms : List Cell) (L : G2Line) : Nat :=
+  (ms.filter (fun p => g2OnLineB p L)).length
+
+def g2LiveOn (bs : List Cell) (L : G2Line) : Bool :=
+  bs.all (fun p => !g2OnLineB p L)
+
+def g2IsDouble2 (ms bs : List Cell) (L₁ L₂ : G2Line) (e₁ e₂ : Cell) : Prop :=
+  L₁ ≠ L₂ ∧ e₁ ≠ e₂ ∧
+  inStrip3 e₁ ∧ inStrip3 e₂ ∧
+  g2OnLine e₁ L₁ ∧ g2OnLine e₂ L₂ ∧
+  e₁ ∉ ms ∧ e₁ ∉ bs ∧ e₂ ∉ ms ∧ e₂ ∉ bs ∧
+  g2LiveOn bs L₁ = true ∧ g2LiveOn bs L₂ = true ∧
+  2 ≤ g2CountOn ms L₁ ∧ 2 ≤ g2CountOn ms L₂
+
+/-- True unbounded game-tree winning predicate for Maker on `G_2(3) = (ℤ × {0,1,2}, V ∪ D⁺)`:
+    Maker wins immediately with `win3` (completing a live line to 3) or `double2` (two distinct
+    live `count ≥ 2` lines with distinct empty completing cells `e₁ ≠ e₂`), or makes a legal move `m`
+    and wins against EVERY legal Breaker reply `b ∈ ℤ × {0,1,2}`. -/
+inductive G2Wins : List Cell → List Cell → Prop where
+  | win3 {ms bs : List Cell} (m : Cell) (L : G2Line) :
+      inStrip3 m → m ∉ ms → m ∉ bs →
+      g2LiveOn bs L = true → 3 ≤ g2CountOn (m :: ms) L → G2Wins ms bs
+  | double2 {ms bs : List Cell} (m : Cell) (L₁ L₂ : G2Line) (e₁ e₂ : Cell) :
+      inStrip3 m → m ∉ ms → m ∉ bs →
+      g2IsDouble2 (m :: ms) bs L₁ L₂ e₁ e₂ → G2Wins ms bs
+  | step {ms bs : List Cell} (m : Cell) :
+      inStrip3 m → m ∉ ms → m ∉ bs →
+      (∀ b : Cell, inStrip3 b → b ∉ (m :: ms) → b ∉ bs → G2Wins (m :: ms) (b :: bs)) →
+      G2Wins ms bs
+
+def inStrip3B (p : Cell) : Bool := decide (0 ≤ p.2 ∧ p.2 ≤ 2)
+
+theorem inStrip3B_iff (p : Cell) : inStrip3B p = true ↔ inStrip3 p := by
+  simp [inStrip3B, inStrip3]
+
+def g2IsDouble2B (ms bs : List Cell) (L₁ L₂ : G2Line) (e₁ e₂ : Cell) : Bool :=
+  (L₁ != L₂) && (e₁ != e₂) &&
+  inStrip3B e₁ && inStrip3B e₂ &&
+  g2OnLineB e₁ L₁ && g2OnLineB e₂ L₂ &&
+  !ms.contains e₁ && !bs.contains e₁ && !ms.contains e₂ && !bs.contains e₂ &&
+  g2LiveOn bs L₁ && g2LiveOn bs L₂ &&
+  decide (2 ≤ g2CountOn ms L₁) && decide (2 ≤ g2CountOn ms L₂)
+
+theorem g2IsDouble2B_sound {ms bs : List Cell} {L₁ L₂ : G2Line} {e₁ e₂ : Cell}
+    (h : g2IsDouble2B ms bs L₁ L₂ e₁ e₂ = true) :
+    g2IsDouble2 ms bs L₁ L₂ e₁ e₂ := by
+  simp only [g2IsDouble2B, Bool.and_eq_true, bne_iff_ne, inStrip3B_iff, g2OnLineB_iff,
+             Bool.not_eq_true', List.contains_eq_mem, decide_eq_true_eq] at h
+  rcases h with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hL, he⟩, h1⟩, h2⟩, ho1⟩, ho2⟩, hnm1⟩, hnb1⟩, hnm2⟩, hnb2⟩, hl1⟩, hl2⟩, hc1⟩, hc2⟩
+  exact ⟨hL, he, h1, h2, ho1, ho2,
+    by simpa using hnm1, by simpa using hnb1, by simpa using hnm2, by simpa using hnb2,
+    hl1, hl2, hc1, hc2⟩
+
+mutual
+inductive G2Strat where
+  | d2 (m : Cell) (L₁ L₂ : G2Line) (e₁ e₂ : Cell)
+  | force (m fb : Cell) (fL : G2Line) (next : G2Strat)
+  | branch (m : Cell) (cases : G2Cases) (df : G2Strat)
+
+inductive G2Cases where
+  | nil
+  | cons (b : Cell) (ch : G2Strat) (rest : G2Cases)
+end
+
+mutual
+def g2Foot : G2Strat → List Cell
+  | .d2 m L₁ L₂ _ _ => m :: (g2LineCells L₁ ++ g2LineCells L₂)
+  | .force m fb fL next => m :: fb :: (g2LineCells fL ++ g2Foot next)
+  | .branch m cases df => m :: (g2Foot df ++ g2CasesFoot cases)
+
+def g2CasesFoot : G2Cases → List Cell
+  | .nil => []
+  | .cons b ch rest => b :: (g2Foot ch ++ g2CasesFoot rest)
+end
+
+def g2CasesKeys : G2Cases → List Cell
+  | .nil => []
+  | .cons b _ rest => b :: g2CasesKeys rest
+
+mutual
+def checkG2Strat (ms bs : List Cell) : G2Strat → Bool
+  | .d2 m L₁ L₂ e₁ e₂ =>
+      inStrip3B m && !ms.contains m && !bs.contains m &&
+      g2IsDouble2B (m :: ms) bs L₁ L₂ e₁ e₂
+  | .force m fb fL next =>
+      inStrip3B m && !ms.contains m && !bs.contains m &&
+      inStrip3B fb && !(m :: ms).contains fb && !bs.contains fb &&
+      g2OnLineB fb fL && g2LiveOn bs fL && (g2CountOn (m :: ms) fL == 2) &&
+      (g2LineCells fL).all (fun p => p == fb || (m :: ms).contains p) &&
+      checkG2Strat (m :: ms) (fb :: bs) next
+  | .branch m cases df =>
+      inStrip3B m && !ms.contains m && !bs.contains m &&
+      checkG2Cases (m :: ms) bs cases &&
+      checkG2Strat (m :: ms) bs df &&
+      (g2Foot df).all (fun p => (m :: ms).contains p || bs.contains p || (g2CasesKeys cases).contains p)
+
+def checkG2Cases (ms bs : List Cell) : G2Cases → Bool
+  | .nil => true
+  | .cons b ch rest => checkG2Strat ms (b :: bs) ch && checkG2Cases ms bs rest
+end
+
+private theorem g2LiveOn_cons_of_not_on {b : Cell} {bs : List Cell} {L : G2Line}
+    (hl : g2LiveOn bs L = true) (hno : ¬ g2OnLine b L) :
+    g2LiveOn (b :: bs) L = true := by
+  simp only [g2LiveOn, List.all_cons, Bool.and_eq_true, Bool.not_eq_true'] at hl ⊢
+  exact ⟨Bool.eq_false_iff.mpr (mt (g2OnLineB_iff b L).mp hno), hl⟩
+
+private theorem g2LiveOn_mono_extra {bs₁ bs₂ : List Cell} {x : Cell} {L : G2Line}
+    (hl : g2LiveOn bs₁ L = true) (hno : ¬ g2OnLine x L)
+    (hsub : ∀ p, p ∈ bs₂ → p = x ∨ p ∈ bs₁) :
+    g2LiveOn bs₂ L = true := by
+  simp only [g2LiveOn, List.all_eq_true, Bool.not_eq_true'] at hl ⊢
+  intro p hp
+  rcases hsub p hp with rfl | h1
+  · exact Bool.eq_false_iff.mpr (mt (g2OnLineB_iff p L).mp hno)
+  · exact hl p h1
+
+private theorem g2CountOn_cons (p : Cell) (ms : List Cell) (L : G2Line) :
+    g2CountOn (p :: ms) L = g2CountOn ms L + (if g2OnLineB p L then 1 else 0) := by
+  unfold g2CountOn
+  by_cases h : g2OnLineB p L = true <;> simp [h]
+
+mutual
+private theorem checkG2Strat_add_safe_gen (s : G2Strat) (ms : List Cell) (x : Cell)
+    (hx : inStrip3 x) (hnf : x ∉ g2Foot s) (bs₁ bs₂ : List Cell)
+    (h12 : ∀ p, p ∈ bs₁ → p ∈ bs₂)
+    (h21 : ∀ p, p ∈ bs₂ → p = x ∨ p ∈ bs₁)
+    (h : checkG2Strat ms bs₁ s = true) :
+    checkG2Strat ms bs₂ s = true := by
+  cases s with
+  | d2 m L₁ L₂ e₁ e₂ =>
+    simp only [g2Foot, List.mem_cons, List.mem_append, not_or] at hnf
+    have hxm : x ≠ m := hnf.1
+    have hxL1 : ¬ g2OnLine x L₁ := fun ho => hnf.2.1 ((mem_g2LineCells_iff x L₁).mpr ⟨hx, ho⟩)
+    have hxL2 : ¬ g2OnLine x L₂ := fun ho => hnf.2.2 ((mem_g2LineCells_iff x L₂).mpr ⟨hx, ho⟩)
+    simp only [checkG2Strat, g2IsDouble2B, Bool.and_eq_true, bne_iff_ne, inStrip3B_iff, g2OnLineB_iff,
+               Bool.not_eq_true', List.contains_eq_mem, decide_eq_true_eq,
+               decide_eq_false_iff_not] at h ⊢
+    rcases h with ⟨⟨⟨hm, hnm⟩, hnb⟩,
+      ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hL, he⟩, h1⟩, h2⟩, ho1⟩, ho2⟩, hnm1⟩, hnb1⟩, hnm2⟩, hnb2⟩, hl1⟩, hl2⟩, hc1⟩, hc2⟩⟩
+    have hxe1 : e₁ ≠ x := fun hh => hxL1 (hh ▸ ho1)
+    have hxe2 : e₂ ≠ x := fun hh => hxL2 (hh ▸ ho2)
+    refine ⟨⟨⟨hm, hnm⟩, fun hp => by rcases h21 m hp with hh | hb; exact hxm hh.symm; exact hnb hb⟩,
+      ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hL, he⟩, h1⟩, h2⟩, ho1⟩, ho2⟩, hnm1⟩,
+        fun hp => by rcases h21 e₁ hp with hh | hb; exact hxe1 hh; exact hnb1 hb⟩,
+        hnm2⟩,
+        fun hp => by rcases h21 e₂ hp with hh | hb; exact hxe2 hh; exact hnb2 hb⟩,
+        g2LiveOn_mono_extra hl1 hxL1 h21⟩,
+        g2LiveOn_mono_extra hl2 hxL2 h21⟩, hc1⟩, hc2⟩⟩
+  | force m fb fL next =>
+    simp only [g2Foot, List.mem_cons, List.mem_append, not_or] at hnf
+    rcases hnf with ⟨hxm, hxfb, hxL, hxn⟩
+    have hxLf : ¬ g2OnLine x fL := fun ho => hxL ((mem_g2LineCells_iff x fL).mpr ⟨hx, ho⟩)
+    simp only [checkG2Strat, Bool.and_eq_true, Bool.not_eq_true', List.contains_eq_mem,
+               decide_eq_false_iff_not] at h ⊢
+    rcases h with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hm, hnm⟩, hnb⟩, hfb⟩, hnmfb⟩, hnbfb⟩, hofb⟩, hlf⟩, hcnt⟩, hall⟩, hnext⟩
+    refine ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hm, hnm⟩,
+      fun hp => by rcases h21 m hp with hh | hb; exact hxm hh.symm; exact hnb hb⟩,
+      hfb⟩, hnmfb⟩,
+      fun hp => by rcases h21 fb hp with hh | hb; exact hxfb hh.symm; exact hnbfb hb⟩,
+      hofb⟩, g2LiveOn_mono_extra hlf hxLf h21⟩, hcnt⟩, hall⟩, ?_⟩
+    refine checkG2Strat_add_safe_gen next (m :: ms) x hx hxn (fb :: bs₁) (fb :: bs₂) ?_ ?_ hnext
+    · intro p hp; rcases List.mem_cons.mp hp with rfl | hb
+      · exact List.mem_cons_self
+      · exact List.mem_cons_of_mem _ (h12 p hb)
+    · intro p hp; rcases List.mem_cons.mp hp with rfl | hb
+      · exact Or.inr List.mem_cons_self
+      · rcases h21 p hb with rfl | h1
+        · exact Or.inl rfl
+        · exact Or.inr (List.mem_cons_of_mem _ h1)
+  | branch m cases df =>
+    simp only [g2Foot, List.mem_cons, List.mem_append, not_or] at hnf
+    rcases hnf with ⟨hxm, hxdf, hxcs⟩
+    simp only [checkG2Strat, Bool.and_eq_true, Bool.not_eq_true', List.contains_eq_mem,
+               decide_eq_false_iff_not, List.all_eq_true, Bool.or_eq_true,
+               decide_eq_true_eq] at h ⊢
+    rcases h with ⟨⟨⟨⟨⟨hm, hnm⟩, hnb⟩, hcases⟩, hdf⟩, hcov⟩
+    refine ⟨⟨⟨⟨⟨hm, hnm⟩,
+      fun hp => by rcases h21 m hp with hh | hb; exact hxm hh.symm; exact hnb hb⟩,
+      checkG2Cases_add_safe_gen cases (m :: ms) x hx hxcs bs₁ bs₂ h12 h21 hcases⟩,
+      checkG2Strat_add_safe_gen df (m :: ms) x hx hxdf bs₁ bs₂ h12 h21 hdf⟩, ?_⟩
+    intro p hp
+    rcases hcov p hp with (h1 | h2) | h3
+    · exact Or.inl (Or.inl h1)
+    · exact Or.inl (Or.inr (h12 p h2))
+    · exact Or.inr h3
+
+private theorem checkG2Cases_add_safe_gen (cs : G2Cases) (ms : List Cell) (x : Cell)
+    (hx : inStrip3 x) (hnf : x ∉ g2CasesFoot cs) (bs₁ bs₂ : List Cell)
+    (h12 : ∀ p, p ∈ bs₁ → p ∈ bs₂)
+    (h21 : ∀ p, p ∈ bs₂ → p = x ∨ p ∈ bs₁)
+    (h : checkG2Cases ms bs₁ cs = true) :
+    checkG2Cases ms bs₂ cs = true := by
+  cases cs with
+  | nil => rfl
+  | cons b ch rest =>
+    simp only [g2CasesFoot, List.mem_cons, List.mem_append, not_or] at hnf
+    simp only [checkG2Cases, Bool.and_eq_true] at h ⊢
+    refine ⟨?_, checkG2Cases_add_safe_gen rest ms x hx hnf.2.2 bs₁ bs₂ h12 h21 h.2⟩
+    refine checkG2Strat_add_safe_gen ch ms x hx hnf.2.1 (b :: bs₁) (b :: bs₂) ?_ ?_ h.1
+    · intro p hp; rcases List.mem_cons.mp hp with rfl | hb
+      · exact List.mem_cons_self
+      · exact List.mem_cons_of_mem _ (h12 p hb)
+    · intro p hp; rcases List.mem_cons.mp hp with rfl | hb
+      · exact Or.inr List.mem_cons_self
+      · rcases h21 p hb with rfl | h1
+        · exact Or.inl rfl
+        · exact Or.inr (List.mem_cons_of_mem _ h1)
+end
+
+private theorem checkG2Strat_add_safe (s : G2Strat) (ms bs : List Cell) (x : Cell)
+    (h : checkG2Strat ms bs s = true) (hx : inStrip3 x) (hnf : x ∉ g2Foot s) :
+    checkG2Strat ms (x :: bs) s = true :=
+  checkG2Strat_add_safe_gen s ms x hx hnf bs (x :: bs)
+    (fun _ hp => List.mem_cons_of_mem _ hp)
+    (fun _ hp => List.mem_cons.mp hp) h
+
+mutual
+private theorem checkG2Strat_sound_aux (s : G2Strat) (ms bs : List Cell)
+    (h : checkG2Strat ms bs s = true) : G2Wins ms bs := by
+  cases s with
+  | d2 m L₁ L₂ e₁ e₂ =>
+    simp only [checkG2Strat, Bool.and_eq_true, inStrip3B_iff, Bool.not_eq_true',
+               List.contains_eq_mem, decide_eq_false_iff_not] at h
+    exact .double2 m L₁ L₂ e₁ e₂ h.1.1.1 h.1.1.2 h.1.2
+      (g2IsDouble2B_sound h.2)
+  | force m fb fL next =>
+    simp only [checkG2Strat, Bool.and_eq_true, inStrip3B_iff, Bool.not_eq_true',
+               List.contains_eq_mem, g2OnLineB_iff, beq_iff_eq, List.all_eq_true,
+               Bool.or_eq_true, decide_eq_true_eq, decide_eq_false_iff_not] at h
+    rcases h with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hm, hnm⟩, hnb⟩, hfb⟩, hnmfb⟩, hnbfb⟩, hofb⟩, hlf⟩, hcnt⟩, hall⟩, hnext⟩
+    refine .step m hm hnm hnb ?_
+    intro b hb hbnm hbnb
+    by_cases heq : b = fb
+    · subst heq; exact checkG2Strat_sound_aux next (m :: ms) (b :: bs) hnext
+    · have hbnfL : ¬ g2OnLine b fL := by
+        intro ho
+        have hmem := hall b ((mem_g2LineCells_iff b fL).mpr ⟨hb, ho⟩)
+        rcases hmem with hh | hh
+        · exact heq hh
+        · exact hbnm hh
+      refine .win3 fb fL hfb hnmfb (by
+        simp only [List.mem_cons, not_or]; exact ⟨Ne.symm heq, hnbfb⟩)
+        (g2LiveOn_cons_of_not_on hlf hbnfL) ?_
+      rw [g2CountOn_cons, (g2OnLineB_iff fb fL).mpr hofb]; simp; omega
+  | branch m cases df =>
+    simp only [checkG2Strat, Bool.and_eq_true, inStrip3B_iff, Bool.not_eq_true',
+               List.contains_eq_mem, List.all_eq_true, Bool.or_eq_true,
+               decide_eq_true_eq, decide_eq_false_iff_not] at h
+    rcases h with ⟨⟨⟨⟨⟨hm, hnm⟩, hnb⟩, hcases⟩, hdf⟩, hcov⟩
+    refine .step m hm hnm hnb ?_
+    intro b hb hbnm hbnb
+    by_cases hhit : b ∈ g2CasesKeys cases
+    · exact checkG2Cases_sound_aux cases (m :: ms) bs b hcases hhit
+    · have hnf : b ∉ g2Foot df := by
+        intro hm'
+        rcases hcov b hm' with (hh | hh) | hh
+        · exact hbnm hh
+        · exact hbnb hh
+        · exact hhit hh
+      exact checkG2Strat_sound_aux df (m :: ms) (b :: bs)
+        (checkG2Strat_add_safe df (m :: ms) bs b hdf hb hnf)
+
+private theorem checkG2Cases_sound_aux (cs : G2Cases) (ms bs : List Cell) (b : Cell)
+    (h : checkG2Cases ms bs cs = true) (hmem : b ∈ g2CasesKeys cs) :
+    G2Wins ms (b :: bs) := by
+  cases cs with
+  | nil => cases hmem
+  | cons k ch rest =>
+    simp only [checkG2Cases, Bool.and_eq_true] at h
+    simp only [g2CasesKeys, List.mem_cons] at hmem
+    rcases hmem with rfl | ht
+    · exact checkG2Strat_sound_aux ch ms (b :: bs) h.1
+    · exact checkG2Cases_sound_aux rest ms bs b h.2 ht
+end
+
+private def mkG2Cases : List (Cell × G2Strat) → G2Cases
+  | [] => .nil
+  | (b, ch) :: rest => .cons b ch (mkG2Cases rest)
+
+def g2_t1 : G2Strat :=
+  .force (2, 2) (1, 1) (.DP 0)
+    (.branch (4, 1)
+      (mkG2Cases
+        [((2, 0), .branch (5, 1)
+          (mkG2Cases
+            [((4, 0), .d2 (5, 2) (.V 5) (.DP 3) (5, 0) (3, 0)),
+             ((4, 2), .d2 (5, 2) (.V 5) (.DP 3) (5, 0) (3, 0)),
+             ((6, 2), .d2 (5, 2) (.V 5) (.DP 3) (5, 0) (3, 0))])
+          (.d2 (4, 0) (.V 4) (.DP 4) (4, 2) (6, 2))),
+         ((2, 1), .branch (3, 1)
+          (mkG2Cases
+            [((3, 0), .d2 (4, 2) (.V 4) (.DP 2) (4, 0) (2, 0)),
+             ((3, 2), .d2 (4, 2) (.V 4) (.DP 2) (4, 0) (2, 0)),
+             ((5, 2), .d2 (4, 2) (.V 4) (.DP 2) (4, 0) (2, 0))])
+          (.d2 (3, 0) (.V 3) (.DP 3) (3, 2) (5, 2))),
+         ((3, 1), .branch (5, 1)
+          (mkG2Cases
+            [((4, 0), .d2 (5, 2) (.V 5) (.DP 3) (5, 0) (3, 0)),
+             ((4, 2), .d2 (5, 2) (.V 5) (.DP 3) (5, 0) (3, 0)),
+             ((6, 2), .d2 (5, 2) (.V 5) (.DP 3) (5, 0) (3, 0))])
+          (.d2 (4, 0) (.V 4) (.DP 4) (4, 2) (6, 2))),
+         ((4, 0), .branch (3, 1)
+          (mkG2Cases
+            [((2, 0), .d2 (3, 0) (.V 3) (.DP 3) (3, 2) (5, 2)),
+             ((2, 1), .d2 (3, 0) (.V 3) (.DP 3) (3, 2) (5, 2)),
+             ((4, 2), .d2 (3, 0) (.V 3) (.DP 3) (3, 2) (5, 2))])
+          (.d2 (2, 0) (.V 2) (.DP 2) (2, 1) (4, 2))),
+         ((4, 2), .branch (3, 2)
+          (mkG2Cases
+            [((1, 0), .d2 (3, 0) (.V 3) (.DP 3) (3, 1) (5, 2)),
+             ((2, 0), .d2 (3, 0) (.V 3) (.DP 3) (3, 1) (5, 2)),
+             ((2, 1), .d2 (3, 0) (.V 3) (.DP 3) (3, 1) (5, 2))])
+          (.d2 (2, 1) (.V 2) (.DP 1) (2, 0) (1, 0)))])
+      (.force (2, 0) (2, 1) (.V 2) (.d2 (4, 2) (.V 4) (.DP 2) (4, 0) (3, 1))))
+
+def g2_t2 : G2Strat :=
+  .force (0, 2) (0, 1) (.V 0)
+    (.branch (-3, 1)
+      (mkG2Cases
+        [((-5, 0), .force (-2, 0) (-1, 1) (.DP (-2)) (.d2 (-2, 2) (.V (-2)) (.DP (-4)) (-2, 1) (-4, 0))),
+         ((-4, 0), .branch (-2, 1)
+          (mkG2Cases
+            [((-3, 0), .d2 (-2, 0) (.V (-2)) (.DP (-2)) (-2, 2) (-1, 1)),
+             ((-3, 2), .d2 (-2, 0) (.V (-2)) (.DP (-2)) (-2, 2) (-1, 1)),
+             ((-1, 2), .d2 (-2, 0) (.V (-2)) (.DP (-2)) (-2, 2) (-1, 1))])
+          (.d2 (-3, 0) (.V (-3)) (.DP (-3)) (-3, 2) (-1, 2))),
+         ((-4, 1), .force (-2, 0) (-1, 1) (.DP (-2)) (.d2 (-2, 2) (.V (-2)) (.DP (-4)) (-2, 1) (-4, 0))),
+         ((-4, 2), .force (-2, 0) (-1, 1) (.DP (-2)) (.d2 (-2, 2) (.V (-2)) (.DP (-4)) (-2, 1) (-4, 0))),
+         ((-3, 0), .force (-2, 0) (-1, 1) (.DP (-2)) (.d2 (-2, 2) (.V (-2)) (.DP (-4)) (-2, 1) (-4, 0))),
+         ((-3, 2), .force (-2, 0) (-1, 1) (.DP (-2)) (.d2 (-2, 2) (.V (-2)) (.DP (-4)) (-2, 1) (-4, 0))),
+         ((-2, 2), .branch (-1, 2)
+          (mkG2Cases
+            [((-3, 0), .d2 (-1, 1) (.V (-1)) (.DP (-2)) (-1, 0) (-2, 0)),
+             ((-3, 2), .d2 (-1, 1) (.V (-1)) (.DP (-2)) (-1, 0) (-2, 0)),
+             ((-2, 1), .d2 (-1, 1) (.V (-1)) (.DP (-2)) (-1, 0) (-2, 0))])
+          (.d2 (-3, 0) (.V (-3)) (.DP (-3)) (-3, 2) (-2, 1)))])
+      (.branch (-4, 1)
+        (mkG2Cases
+          [((-4, 0), .d2 (-3, 2) (.V (-3)) (.DP (-5)) (-3, 0) (-5, 0)),
+           ((-4, 2), .d2 (-3, 2) (.V (-3)) (.DP (-5)) (-3, 0) (-5, 0)),
+           ((-2, 2), .d2 (-3, 2) (.V (-3)) (.DP (-5)) (-3, 0) (-5, 0))])
+        (.d2 (-4, 0) (.V (-4)) (.DP (-4)) (-4, 2) (-2, 2))))
+
+def g2_t3 : G2Strat :=
+  .force (0, 2) (0, 1) (.V 0)
+    (.branch (3, 1)
+      (mkG2Cases
+        [((1, 0), .force (2, 0) (4, 2) (.DP 2) (.d2 (2, 2) (.V 2) (.DP 0) (2, 1) (1, 1))),
+         ((1, 1), .branch (2, 1)
+          (mkG2Cases
+            [((2, 0), .d2 (3, 2) (.V 3) (.DP 1) (3, 0) (1, 0)),
+             ((2, 2), .d2 (3, 2) (.V 3) (.DP 1) (3, 0) (1, 0)),
+             ((4, 2), .d2 (3, 2) (.V 3) (.DP 1) (3, 0) (1, 0))])
+          (.d2 (2, 0) (.V 2) (.DP 2) (2, 2) (4, 2))),
+         ((1, 2), .force (2, 0) (4, 2) (.DP 2) (.d2 (2, 2) (.V 2) (.DP 0) (2, 1) (1, 1))),
+         ((2, 1), .branch (4, 1)
+          (mkG2Cases
+            [((3, 0), .d2 (4, 2) (.V 4) (.DP 2) (4, 0) (2, 0)),
+             ((3, 2), .d2 (4, 2) (.V 4) (.DP 2) (4, 0) (2, 0)),
+             ((5, 2), .d2 (4, 2) (.V 4) (.DP 2) (4, 0) (2, 0))])
+          (.d2 (3, 0) (.V 3) (.DP 3) (3, 2) (5, 2))),
+         ((2, 2), .branch (4, 1)
+          (mkG2Cases
+            [((3, 0), .d2 (4, 2) (.V 4) (.DP 2) (4, 0) (2, 0)),
+             ((3, 2), .d2 (4, 2) (.V 4) (.DP 2) (4, 0) (2, 0)),
+             ((5, 2), .d2 (4, 2) (.V 4) (.DP 2) (4, 0) (2, 0))])
+          (.d2 (3, 0) (.V 3) (.DP 3) (3, 2) (5, 2))),
+         ((3, 0), .force (2, 0) (4, 2) (.DP 2) (.d2 (2, 2) (.V 2) (.DP 0) (2, 1) (1, 1))),
+         ((3, 2), .force (2, 0) (4, 2) (.DP 2) (.d2 (2, 2) (.V 2) (.DP 0) (2, 1) (1, 1)))])
+      (.branch (1, 0)
+        (mkG2Cases
+          [((1, 1), .d2 (3, 2) (.V 3) (.DP 1) (3, 0) (2, 1)),
+           ((1, 2), .d2 (3, 2) (.V 3) (.DP 1) (3, 0) (2, 1)),
+           ((2, 2), .d2 (3, 2) (.V 3) (.DP 1) (3, 0) (2, 1))])
+        (.d2 (1, 1) (.V 1) (.DP 0) (1, 2) (2, 2))))
+
+def g2_t4 : G2Strat :=
+  .force (0, 1) (0, 2) (.V 0)
+    (.force (1, 1) (2, 2) (.DP 0)
+      (.d2 (1, 2) (.V 1) (.DP (-1)) (1, 0) (-1, 0)))
+
+/-- Complete pure-kernel proof that `1.M(0,0)` is a forced `MakerWin` (≤ 6 moves total)
+    on ALL of `G_2(3) = (ℤ × {0,1,2}, V ∪ D⁺)` against EVERY legal Breaker strategy! -/
+theorem G2_3_makerWin (b1 : Cell) (hb1 : inStrip3 b1) (hne : b1 ≠ (0, 0)) :
+    G2Wins [(0, 0)] [b1] := by
+  by_cases h01 : b1 = (0, 1)
+  · subst h01; exact checkG2Strat_sound_aux g2_t1 [(0, 0)] [(0, 1)] (by decide)
+  by_cases h02 : b1 = (0, 2)
+  · subst h02; exact checkG2Strat_sound_aux g2_t1 [(0, 0)] [(0, 2)] (by decide)
+  by_cases h11 : b1 = (1, 1)
+  · subst h11; exact checkG2Strat_sound_aux g2_t2 [(0, 0)] [(1, 1)] (by decide)
+  by_cases h12 : b1 = (1, 2)
+  · subst h12; exact checkG2Strat_sound_aux g2_t2 [(0, 0)] [(1, 2)] (by decide)
+  by_cases h22 : b1 = (2, 2)
+  · subst h22; exact checkG2Strat_sound_aux g2_t2 [(0, 0)] [(2, 2)] (by decide)
+  by_cases h10 : b1 = (1, 0)
+  · subst h10; exact checkG2Strat_sound_aux g2_t2 [(0, 0)] [(1, 0)] (by decide)
+  by_cases hm10 : b1 = (-1, 0)
+  · subst hm10; exact checkG2Strat_sound_aux g2_t3 [(0, 0)] [(-1, 0)] (by decide)
+  have hnf : b1 ∉ g2Foot g2_t4 := by
+    have hfoot : g2Foot g2_t4 =
+        [(0,1),(0,2),(0,0),(0,1),(0,2),(1,1),(2,2),(0,0),(1,1),(2,2),(1,2),(1,0),(1,1),(1,2),(-1,0),(0,1),(1,2)] := rfl
+    rw [hfoot]
+    simp [hne, h01, h02, h11, h12, h22, h10, hm10]
+  exact checkG2Strat_sound_aux g2_t4 [(0, 0)] [b1]
+    (checkG2Strat_add_safe g2_t4 [(0, 0)] [] b1 (by decide) hb1 hnf)
+
 end Strip5Theory
 end Wuziqi

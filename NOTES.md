@@ -582,3 +582,47 @@
    - **所有**纯 1-ply 贪心单格不变量（`M_after ≤ 3`、`I_{Q4}`、`I_{Q4}^*`、`I_{CORE}`、`M_after ≤ 4`、`M_before ≤ 5`、`I_{Ψ₂}`、`M_{Ψ₂} ≤ 2`）以及 $\Phi_2$ 连通分量上界（`≤ 3`）**均已在 $\mathcal G_3(5)$ 上被纯内核或无界反例严格击破**！
    - **但**在累计 **550 万+ 次**对抗 + **200+ 组**地毯束搜索中，**`es2_deg` 依然 `DOUBLE-4 = 0, BLACK WIN = 0, M_{Ψ₂} ≥ 4 = 0`**！
    - 唯一真正可能终结 $\mathcal G_3(5)$ 的两条高阶路线已无比清楚：**（A）** 检查从 `es2m29`（`[3,2]`）继续推进能否打出真正的 `DOUBLE-4` / `BLACK WIN`；**（B）** 放弃单格 1-ply 上界，转攻 **2-ply 或有限状态自愈自动机**（注意 `es2m29` 后 `(35,0)` 与 `(34,1)` 共享 `DM 35=3`，**下一步触碰任一相关线即瞬间清零！**）。
+
+### 6.14 击破 1 回合自愈自动机（42 手）、`es2_deg × Φ_{3/2}^*` 耦合定理与 `G_2(3)` 纯内核闭合（2026-12-29）
+
+*(新增 6 条主定理 + 4 条 `G_2(3)` 辅助引理已编入 [Strip5Theory.lean](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean) §§24–26；全文件 `^theorem` 声明数 `59 → 69`；`lake build Wuziqi.Strip5Theory` **0 错误、0 警告、0 `sorry`、0 `native_decide`**，实测冷编译 `6.84s`；`#print axioms` 核验全部为 `[propext, Classical.choice, Quot.sound]`，`es2Deg_separates_Mpsi2_le3` 为**零公理**，`inStrip3B_iff` 仅 `[propext]`。)*
+
+#### A. 纯 Lean 4 内核定理（已形式化闭环）
+1. **非平局击破 `es2_deg` 的 `M_{Ψ₂} ≤ 2`（31 手，§24）**：[`counterexample_es2deg_mpsi2_nontie_31`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L1359)
+   - 与 `es2m29` 的 `[3,2] = [3,2]` 平局不同，第 31 手 `31.W(34,2)`（`[V 34=1, DP 32=1, DM 36=3]`，`es2Deg = 51`）是**唯一最优解（`ties = 1`）**，严格压过 `(32,2)`（`[V 32=2, DP 30=3]`，`es2Deg = 50`），留下 `(32,2)` 处于 `σ₂ = 3, s = 5`。
+   - 经无界 $\mathbb Z \times \{0..4\}$ Python 逐手 0 偏差复核；证明**任何平局打破规则都无法维持 `es2_deg` 的 `M_{Ψ₂} ≤ 2`**。
+2. **正式击破 `es2_deg` 的「1 回合自愈自动机 `σ₂=3 → σ₂≤2`」（42 手，§24）**：[`counterexample_es2deg_stay3_42`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L1390)
+   - 第 41 手：`41.B(27,2)` → **唯一最优** `41.W(25,4)`（`[3,1,1] = 51 > 50`，`ties = 1`），留下 `(26,1)` 处于 `σ₂ = 3`（`[DP 25=3, DM 27=2]`）且不交的 `DM 32 = 3` 仍存活；
+   - 第 42 手：`42.B(30,2)` 把 `DM 32` 推至 `4`，**强迫唯一最优** `42.W(31,1)`（`[4] = 65 > 50`，`ties = 1`），使 **`(26,1)` 连续第二回合停留在 `σ₂ = 3, s = 5`**！（核心机制：不交的 `count = 3` 线充当免费 `sente` 冻结 `σ₂ = 3`。）
+   - 关键 Lyapunov 观察（Python 复核）：从第 41 手到第 42 手，虽然单格 `σ₂ = 3` 滞留未消，全局 **`Φ_{3/2}^*` 却从 `528` 骤降至 `420`（`-108`）**，`sum_psi2` 从 `5` 降至 `3`（`-2`），`n3` 从 `2` 降至 `1`（`es2m29` 同样为 `Φ_{3/2}^* = 420, sum_psi2 = 3`）。
+3. **`es2_deg × Φ_{3/2}^*` Lyapunov 耦合定理（§25）**：[`es2Deg_deltaPhi_r32_coupling`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L1505)
+   - 设黑方落子 `p` 触碰 3 条计数为 `b₁, b₂, b₃ ∈ {0..4}` 的活线，白方任取满足 `es2Deg(a₁, a₂, a₃) ≥ es2Deg(b_max + 1, 0, 0)` 的格 `w`（`es2_deg` 恒满足，因 `b_max + 1` 线尚存空格）。即使 `w` **并不**落在 `b_max + 1` 线上，依然恒有：
+     1. 若 `b₁, b₂, b₃ ≥ 1`：**$\Delta\Phi_{3/2}^*(p, w) \le 0$ 无条件成立**（最紧处 `(1,1,1)` 对 `(0,0,2)` 取等 `72 = 72`）；
+     2. 对一切 `b₁, b₂, b₃ ∈ {0..4}`：**$\Delta\Phi_{3/2}^*(p, w) \le 32 \cdot |\{i : b_i = 0\}|$**（出生税上界）；
+     3. 更强：只要排序后的 `(b₁ ≥ b₂ ≥ b₃)` 不属于 5 个出生主导三元组 `{(0,0,0), (1,0,0), (1,1,0), (2,0,0), (2,2,0)}`，则 **$\Delta\Phi_{3/2}^*(p, w) \le 0$ 恒成立**（例如 `[3,3,0]` 仍令 $\Delta\Phi_{3/2}^* \le -6$、`[3,0,0]` 仍令 $\Delta\Phi_{3/2}^* \le -12$）。
+4. **放宽阈值 `M_{Ψ₂} ≤ 3` 封闭定理（§25）**：
+   - [`no_win_or_double4_after_Mpsi2_le3`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L1572)：即使放宽至允许 `σ₂ = 3`（`[3,2]`、`[2,2,2]`、`[3,2,1]`），仍严格禁止 1 步绝杀（`Ψ₂(4) = 4 > 3`）与双四（`[3,3]` ⇒ `4 > 3`）；
+   - [`es2Deg_separates_Mpsi2_le3`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L1608)（**零公理**）：`es2_deg` 下一切 `σ₂ ≥ 4` 格（最小 `[4,0,0] = 65`）严格高于一切 `σ₂ ≤ 3` 格（最大 `[3,2,1] = 59`）。
+5. **无限平行带 `G_2(3) = (ℤ × {0,1,2}, V ∪ D⁺)` 正式闭合为 `MakerWin`（§26）**：[`G2_3_makerWin`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2049)
+   - 定义互归纳策略树 `G2Strat` / `G2Cases` 与无界全空间胜负谓词 `G2Wins`（`win3` / `double2` / `step`），证得 `checkG2Strat_sound_aux` 与 `checkG2Strat_add_safe`（脚印安全添加引理）。
+   - 完整覆盖 **`1.M(0,0)`** 后 $\mathbb Z \times \{0,1,2\}$ 上**全部**合法 `1.B` 应手（含此前未闭合的 `1.B(1,2)` 分支与一切远方应手）：`{(0,1),(0,2)}`（`g2_t1`）、`{(1,1),(1,2),(2,2),(1,0)}`（`g2_t2`）、`{(-1,0)}`（`g2_t3`）至多 **5 手造双二（6 手必胜）**，其余全部应手（`g2_t4`）至多 **4 手造双二（5 手必胜）**！
+   - 这是**纯 Lean 4 内核**对无限线性带超图上「$k = 2\Delta - 1$ 且 $D < 2^{k-1}$（此处 $k=3, \Delta=2, D=3 < 4$）仍不足以保证 Breaker 必胜」的正式终结证明！
+
+#### B. 单核实验现象（非证明，均用 `< 100s` 单核 C++ + 无界坐标断言）
+- **无 `BLK4` 守卫的 `w32Star`（`r = 3/2`）32 手即被 `BLACK WIN`**：因 `w32Star(2,1,1) = 168 > 162 = w32Star(4)`，在 `[2,1,1]` 诱饵面前漏堵活四（`task-26`）。
+- **多规则地毯束横评（`task-26`，`16s`）**：`es2_deg`（`3.01M` 状态）、`es2_maxy`（`1.28M`）、`es2_nlines`（`1.25M`）与 `r = 1.75`（`1.29M`，甚至 `ma5 = 0`）全部保持 `p2>=3 = 0, vcf = 0, d4 = 0`。
+- **前驱导向地毯束（`task-32`，`44s`）**：在 `es2_deg` 上一次打出 **`p2>=3 = 39`**（含非平局 `es2m31nt` 与 `P2=3 #5`）、`c3>=2 = 10,104`、`c3>=3 = 1`（34 手同时存活 `DM 23=3, DM 31=3, DP 25=3`）、`disj22 = 136`、`bridges = 36`，`39/39` 全部 1 回合自愈（`stay>=3 = 0, d4 = 0`）。
+- **靶向 `n3≥3` / `4+[3,3]` / `stay≥3` 束搜索（`task-40`，`26s`）**：捕获 42 手 `STAY≥3` 反例（`ties = 1`），`n3>=3 = 170`、`c3_bridge = 17`、`n3>=2 ∧ p2=3` 出现 2 次，仍 `hit_222 = 0, hit_321 = 0, c3_triple = 0, vcf = 0, d4 = 0`。
+- **极限 `4+[3,3]` / 连滞留束搜索（`task-50`，`94s`，含从 `stay3_41` 起攻 `d=20`）**：累计命中 **`p2>=3 = 653`、`stay3 = 33`、`n3+c32 = 7`、`c3_c1_2 = 283`**，但 **`max_streak = 2`、`max_c32 = 1`、`c3_c1_3 = 0`、`c3_c2_c3 = 0`、`p2>=4 = 0`、`d4/c433/win = 0`**！
+- **双向对向地毯（120 组束）+ 自由形态 40 手模拟退火变异（40,000 次，`task-56`，`17s`）**：`g_mp2 = 2, g_str = 0, g_n3 = 2, tk = 0`。
+
+#### C. 当前精确边界与开放猜想（`M_{Ψ₂} ≤ 3` 破口五分类）
+假设白方上一手后满足 **`M_{Ψ₂} ≤ 3`**（迄今全项目累计 **550 万+ 次对抗 + 800+ 组地毯/前驱/双向束 + 4 万次 SA 变异，`M_{Ψ₂} ≥ 4`、`DOUBLE-4`、`4+[3,3]`、`BLACK WIN` 仍全部为 `0`！**），黑方下一手 `p` 要突破 `M_{Ψ₂} ≤ 3` **仅可能**通过以下 5 类：
+1. **Case 1（`DOUBLE-4`）**：`p` 处 `[3,3,*]`（`σ₂(p) ≥ 4 > 3`，**不可能**）；
+2. **Case 2（`4+[3,3]` 即时杀）**：`p = [3,2,*]` 经 `c=2` 线命中另一 `q = [3,2,*]`（**需 `c32 ≥ 2`**）；
+3. **Case 3（`4+[3,2,2]`）**：`p = [3,1,*]` 经 `c=1` 线命中另一 `q = [3,2,1]`（**需出现 `[3,2,1]`**）；
+4. **Case 4（双 `[3,3]` 桥）**：`p = [2,2,*]` 同时桥接两个 `[3,2,*]`（**需 `c32 ≥ 2`**）；
+5. **Case 5（双 `[3,2,2]` 桥）**：`p = [1,1,*]` 同时桥接两个 `[3,2,1]`（**需出现两个 `[3,2,1]`**）。
+
+- **猜想**：在 $\mathcal G_3(5)$ 上，`es2_deg` 能否永不出现 `c32 ≥ 2` 与 `[3,2,1]`（或至少永不出现 Cases 2–5），从而配合 `no_win_or_double4_after_Mpsi2_le3` + `es2Deg_separates_Mpsi2_le3` + `es2Deg_deltaPhi_r32_coupling` 彻底闭合 $\mathcal G_3(5)$ 的 `¬BlackWin`？
+- **下一轮最锋利双线**：(1) 定向猎杀 `c32 ≥ 2` 与 `[3,2,1]` / `streak ≥ 3`（一旦打出即可直接沿着 Case 2–5 尝试击穿 `es2_deg`！）；(2) 若确实打不出，尝试用 `es2Deg_deltaPhi_r32_coupling` + `b=0` 边界结构证明 **`c32 ≥ 2` 与 `[3,2,1]` 不可达**（或检查 `G_3(4)` 是否存在短 `BlackWin` 证明树）。
