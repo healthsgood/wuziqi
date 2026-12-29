@@ -914,3 +914,29 @@
 #### C. 开放问题与下一步纯理论路线
 1. **向一般 `d > 0` 无条件 `No_Full_Pairing_BLK4` 推进**：现已证明 `d = 0` 全禁（§33）、`Δ(U) ≤ 2` + `no_mutual_cross` + 奇偶解耦全禁（§34）、`shift5_deg2_bound`（§35）、`deg_U(V) ≤ 1` + `V / DP / DM` 三大线族有限窗禁令（§36）。下一步可检验：在「三族都有被覆盖线」下，能否用 `dp0_dm1_forces_v2` 的局部强迫机制或 `DP(0)` 的 `4` 个极大 `UNSAT` 模式（`V2=[2], DM2=[0,2,4]`、`V2=[1,2], DM2=[2,4]`、`V2=[1,2,3], DM2=[2]`）进一步杀掉 `v₀ = 0` 一般情形或全部 `P = 4` / 非周期满配对。
 2. **主攻动态防线 `ASYMM_PURE` / `EX2_dd` / `UNLIM_closest`**：探索针对 `EX2_dd`（`W_V=[0,0,2,8,64], W_D=[0,1,4,8,64]`）的纯理论攻击/防守结构，解释精确指数 `W(3) = 2 W(2) = 8` 的相变机理，并对照检查 `P_V2 + KILL_3_ANY (closest)` 与 `G_3(4)`。
+
+### 6.25 强制配对冲突、全奇偶解耦家族无条件禁令、`DM₁ → V₂ ∪ V₁^{even}` 与 `P = 2..24` 满配对横扫（2026-12-29）
+
+*(新增 **9 条**纯内核定理已编入 [Strip5Theory.lean](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean) §37；全文件 `^theorem` 声明数 `144 → 153`；`lake build Wuziqi.Strip5Theory` **0 错误、0 警告、0 `sorry`、0 `native_decide`**，`#print axioms` 核验全部 9 条严格仅依赖 `[propext, Classical.choice, Quot.sound]`。)*
+
+#### A. 纯 Lean 4 内核定理（§37，零 Mathlib、零周期假设、允许任意 `c = 2` 双覆盖线）
+1. **未覆盖对角线间的精确强制 `V`-配对与碰撞禁令**：
+   - [`dp_dm_y1_forces`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L6077)（`DP(a)=DM(a+2)=0 ⇒ (a,0)↔(a,2), (a+2,2)↔(a+2,0)`）、[`dp_dm_y3_forces`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L6114)（`DP(a)=DM(a+6)=0 ⇒ (a+2,2)↔(a+2,4), (a+4,4)↔(a+4,2)`）。
+   - [`no_dp_dm_y1_and_y3`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L6151)（`DP(a)=DM(a+2)=DM(a+6)=0` 撞格 `(a+2,2)`）、[`no_dp_dm_y1_shift_y3`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L6159)（`DP(a)=DM(a+2)=DP(a-2)=DM(a+4)=0` 撞格 `(a,2)`）。
+   - [`deg_U_DP_eq2_forces_dm4`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L6241)：任意未覆盖 `DP(a)` 若在 `U_graph` 中度数达 `2`，则**必有** `c(DM(a+4)) = 0`（`{V(a), V(a+2), V(a+4), DM(a+2), DM(a+6)}` 中任意两线均在强制配对上发生碰撞）。
+2. **`DM₁ → V₂ ∪ V₁^{even}` 核心分类与全奇偶解耦家族完全禁令**：
+   - [`dm1_one_dp0_forces_v2_or_v1_even`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L6343)：对任意 `DM(b) ∈ DM₁`，只要其配对点之一 `u₁ = (b - y₁, y₁)` 落在未覆盖 `DP(b - 2y₁)` 上，则其搭档 `u₀ = (b - y₀, y₀)` 必满足：要么 **`c(V(b - y₀)) = 2`**（`u₀` 为 `V(b - y₀)` 唯一外格），要么 **`y₀ ∈ {0, 2, 4}` 且 `c(V(b - y₀)) = 1`**（且 `V(b - y₀)` 的唯一配对严格落在 `{0, 2, 4} \ {y₀}` 内，故每个 `V(x) ∈ V₁` 至多拯救 `1` 条 `DM₁` 线！）。
+   - [`dp0_dm1_parity_forces_v2`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L6441)、[`dm0_dp1_parity_forces_v2`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L6638)：将 §36 的 `dp0_dm1_forces_v2` 锐化到仅需同奇偶线 `DP(b - 2y) = 0`（`y ∈ {0..4}`）及其水平镜像。
+   - [`no_any_parity_decoupled_pairing`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L6669)：**`104 ≤ 100`（`[0..19] × {0..4}`，零周期假设！）**——对**任意** `V, DP(odd), DM(even) ∈ {0, 1, 2}`，不可能让 `DP(2k)`（`-2 ≤ k ≤ 9`）与 `DM(2k+1)`（`0 ≤ k ≤ 11`）同时未覆盖（自动逼出 `c(V) ≥ 1, c(DM(2k)) ≥ 1, c(DP(2k+1)) ≥ 1`，再由 `DM₁^{even} ↪ V₂^{odd}` 与 `DP₁^{odd} ↪ V₂^{even}` 得矛盾）。完全 subsumes §34 的 `no_parity_decoupled_pairing`。
+
+#### B. 轻量单核实验现象与手推推论（非 Lean 证明，均 `< 1 min` 且已清 `/tmp`）
+- **周期 `P = 2..24` 全覆盖横扫（强烈指向 `No_Full_Pairing_BLK4` 为全局真定理！）**：
+  - **`P = 4` 穷举**：全部 `P = 4` 真实配对（`800,673` 节点，**EXHAUSTIVE**）`survs = 0`；全部 `58,278` 个线覆盖矩阵仅凭 §33–§36 + `UNSAT` 掩码（**甚至不依赖 `parity-decoupled`**！）即 **`surv = 0`**。
+  - **`P = 6` 穷举**：全部 `P = 6` 线覆盖矩阵（`v₀ = 0` 无 PD，`v₀ > 0` 含 PD）**`surv = 0`**。
+  - **`P = 8` 穷举**：`v₀ = 0`（`4,080 → 1,728 → 0`）与 `v₀ > 0`（`2,187` 组 `V` 全扫 + `DEAD CELL`）均 **`surv = 0`**；`#1..#10` 候选均在 `nodes = 1` 处触发 `DEAD CELL` 瞬死。
+  - **松弛目标 `max(n₀ - n₂)` 模拟退火（`P = 6..24`，含单格 `cell_ok` 规则）**：`P = 6 (2/3)`、`8 (3/4)`、`10 (4/5)`、`12 (6/6 → 11 节点穷举杀死！)`、`14 (6/7)`、`16 (7/8)`、`18 (8/9)`、`20 (8/10)`、`22 (9/11)`、`24 (10/12)` — 全部压在 **`≈ 0.41–0.44 P < 0.50 P`**！且此前未加 `cell_ok` 时出现的 `P = 14`（`nodes = 1`）与 `P = 16`（`nodes = 5`）也均被单格交叉规则瞬杀。
+- **手推 `v₀ = 0, dm₀ = 0` 的 `dp₁ ≥ N/4 + dp₂/2` 下界与极值击杀**：由 `dm₁_one_dp0_forces_v2_or_v1_even` 得 `dm₁ ≤ v₂ + 3 dp₁ + dp₂`，结合 `v₂ + dm₂ + dp₁ + 2 dp₂ = N/2` 得 `dp₁ ≥ N/4 + dp₂/2`（立刻杀死 `P = 12` 的 `dp₁ = 2` 矩阵）；且极值情形 `dp₂ = dm₂ = 0, dp₁ = v₂ = N/4` 迫使 `dp₁^{even} = dp₁^{odd} = v₂^{even} = v₂^{odd} = N/8` 且每个 `a ∈ DP₁` 禁用 `V₂(a+1), V₂(a+3)`，经 `P = 12`（`12,100` 组 `0` 存活）、`P = 16`（`0` 存活）、`P = 24`（`0` 存活）均彻底封死（`6, 10, 6, 10` 间距锁死孤立奇列 `a₁ + 7`）。
+
+#### C. 开放问题与下一步纯理论路线
+1. **终极冲刺：一般 `d > 0` 无条件 `No_Full_Pairing_BLK4`（全局放电法 Discharging）**：所有 `P = 2..24` 的 `max(n₀ - n₂)` 均跌至 `≈ 0.42–0.44 P < 0.50 P`！下一步把本轮发现的两条杀器——**单格 `cell_ok` 交叉引理** 与 **`dm₁_one_dp0_forces_v2_or_v1_even` 的 `dm₁^{even} ≤ min(3 dp₁^{even}, v₁^{even}) + v₂^{odd}` 放电不等式**——直接耦合进「任意 `c = 0` 块向周边 `c = 1/2` 放电」框架，尝试给出 **`n₀ - n₂ < 0.50 N`** 的全局无条件证明！
+2. **动态防线定案**：在闭合满配对禁令的同时，继续追踪 `EX2_dd`（`W_V=[0,0,2,8,64], W_D=[0,1,4,8,64]`）、`P_V2 + KILL_3_ANY (closest)` 与 `G_3(4)` 的纯理论边界。

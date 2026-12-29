@@ -6056,5 +6056,964 @@ theorem no_all_DM_uncovered (M : FullPairing) (h : avoids7m M)
   exact no_all_DP_uncovered M' hM'_avoids (fun a ha => by
     rw [hcov_eq']; exact hDM (-a) (by omega))
 
+/-! ## §37. Exact Forced-Pair Conflicts, General Parity-Decoupled Impossibility & `DM₁ → V₂ ∪ V₁^{even}`
+
+Completely non-periodic, infinite-`ℤ` pure Lean 4 kernel theorems extending §36:
+1. **`dp_dm_y1_forces` / `dp_dm_y3_forces`**: exact forced `V`-pairs from `DP(a) ∩ DM(a+2)` and
+   `DP(a) ∩ DM(a+6)`.
+2. **`no_dp_dm_y1_and_y3` / `no_dp_dm_y1_shift_y3`**: immediate collision at `(a+2, 2)`.
+3. **`deg_U_DP_eq2_forces_dm4`**: any uncovered `DP(a)` meeting two distinct uncovered lines
+   from `{V(a), V(a+2), V(a+4), DM(a+2), DM(a+6), DM(a+4)}` **must** satisfy `c(DM(a+4)) = 0`.
+4. **`dp0_dm1_parity_forces_v2`**: sharp parity-only sharpening of §36 `dp0_dm1_forces_v2`,
+   requiring only `c(DP(b - 2y)) = 0` for `y ∈ {0..4}` (all `≡ b mod 2`).
+5. **`no_any_parity_decoupled_pairing`**: **`104 ≤ 100` in `[0..19] × {0..4}`!** Kills **EVERY**
+   parity-decoupled full pairing (`DP(2k) = 0, DM(2k+1) = 0`, arbitrary `V, DP(odd), DM(even) ∈ {0,1,2}`),
+   completely subsuming §34's `no_parity_decoupled_pairing`.
+6. **`dm1_one_dp0_forces_v2_or_v1_even`**: for ANY `DM(b) ∈ DM₁` whose pair `{(b-y₀,y₀),(b-y₁,y₁)}`
+   has `DP(b - 2y₁) = 0`, either `c(V(b-y₀)) = 2` (with unique outside cell `(b-y₀,y₀)` on `DM(b)`),
+   or `y₀ ∈ {0,2,4}` and `c(V(b-y₀)) = 1` with `V(b-y₀)`'s unique pair inside `{0,2,4} \ {y₀}`! -/
+
+/-- If `DP(a)` and `DM(a+2)` are both uncovered, `(a,0) ↔ (a,2)` and `(a+2,2) ↔ (a+2,0)` are forced. -/
+theorem dp_dm_y1_forces (M : FullPairing) (h : avoids7m M) (a : Int)
+    (hDP : covCells M (.DP a) = 0) (hDM : covCells M (.DM (a + 2)) = 0) :
+    M.partner (a, 0) = (a, 2) ∧ M.partner (a + 2, 2) = (a + 2, 0) := by
+  have hps : inStrip (a + 1, 1) := by simp [inStrip]
+  rcases h.1 (.DP a) (.DM (a + 2)) (a + 1, 1) (by intro hc; cases hc) hDP hDM hps
+    (by simp [onLine]) (by simp [onLine]; omega) with
+    ⟨u₁, u₂, hune, hu1p, hu2p, hs1, hs2, h1D, h2D, hp1M, _, hp2M, _⟩
+  have char : ∀ (u : Cell), inStrip u → onLine u (.DP a) → u ≠ (a + 1, 1) →
+      onLine (M.partner u) (.DM (a + 2)) →
+      (u = (a, 0) ∧ M.partner u = (a, 2)) ∨ (u = (a + 2, 2) ∧ M.partner u = (a + 2, 0)) := by
+    intro u hsu huD hup hpM
+    have hpu_s := M.in_str u hsu
+    have ho1 := M.on_self u hsu
+    have ho2 := M.on_part u hsu
+    cases hL : M.lineOf u with
+    | DP a' => exact absurd hL (s36_lineOf_ne_DP M u a a' hsu huD hDP)
+    | DM b' =>
+      have : M.lineOf (M.partner u) = .DM b' := by rw [M.sym_ln u hsu, hL]
+      exact absurd this (s36_lineOf_ne_DM M (M.partner u) (a + 2) b' hpu_s hpM hDM)
+    | V x =>
+      simp only [hL, onLine] at ho1 ho2
+      simp only [onLine] at huD hpM
+      rcases hsu with ⟨hu0, hu4⟩; rcases hpu_s with ⟨hp0, hp4⟩
+      have hyne : u.2 ≠ 1 := fun hy => hup (Prod.ext (by omega) hy)
+      have hc : u.2 = 0 ∨ u.2 = 2 := by omega
+      rcases hc with hy0 | hy2
+      · left; exact ⟨Prod.ext (by omega) hy0, Prod.ext (by omega) (by omega)⟩
+      · right; exact ⟨Prod.ext (by omega) hy2, Prod.ext (by omega) (by omega)⟩
+  rcases char u₁ hs1 h1D hu1p hp1M with ⟨e1, p1⟩ | ⟨e1, p1⟩
+  · rcases char u₂ hs2 h2D hu2p hp2M with ⟨e2, _⟩ | ⟨e2, p2⟩
+    · exact absurd (e1.trans e2.symm) hune
+    · exact ⟨e1 ▸ p1, e2 ▸ p2⟩
+  · rcases char u₂ hs2 h2D hu2p hp2M with ⟨e2, p2⟩ | ⟨e2, _⟩
+    · exact ⟨e2 ▸ p2, e1 ▸ p1⟩
+    · exact absurd (e1.trans e2.symm) hune
+
+/-- If `DP(a)` and `DM(a+6)` are both uncovered, `(a+2,2) ↔ (a+2,4)` and `(a+4,4) ↔ (a+4,2)` are forced. -/
+theorem dp_dm_y3_forces (M : FullPairing) (h : avoids7m M) (a : Int)
+    (hDP : covCells M (.DP a) = 0) (hDM : covCells M (.DM (a + 6)) = 0) :
+    M.partner (a + 2, 2) = (a + 2, 4) ∧ M.partner (a + 4, 4) = (a + 4, 2) := by
+  have hps : inStrip (a + 3, 3) := by simp [inStrip]
+  rcases h.1 (.DP a) (.DM (a + 6)) (a + 3, 3) (by intro hc; cases hc) hDP hDM hps
+    (by simp [onLine]) (by simp [onLine]; omega) with
+    ⟨u₁, u₂, hune, hu1p, hu2p, hs1, hs2, h1D, h2D, hp1M, _, hp2M, _⟩
+  have char : ∀ (u : Cell), inStrip u → onLine u (.DP a) → u ≠ (a + 3, 3) →
+      onLine (M.partner u) (.DM (a + 6)) →
+      (u = (a + 2, 2) ∧ M.partner u = (a + 2, 4)) ∨ (u = (a + 4, 4) ∧ M.partner u = (a + 4, 2)) := by
+    intro u hsu huD hup hpM
+    have hpu_s := M.in_str u hsu
+    have ho1 := M.on_self u hsu
+    have ho2 := M.on_part u hsu
+    cases hL : M.lineOf u with
+    | DP a' => exact absurd hL (s36_lineOf_ne_DP M u a a' hsu huD hDP)
+    | DM b' =>
+      have : M.lineOf (M.partner u) = .DM b' := by rw [M.sym_ln u hsu, hL]
+      exact absurd this (s36_lineOf_ne_DM M (M.partner u) (a + 6) b' hpu_s hpM hDM)
+    | V x =>
+      simp only [hL, onLine] at ho1 ho2
+      simp only [onLine] at huD hpM
+      rcases hsu with ⟨hu0, hu4⟩; rcases hpu_s with ⟨hp0, hp4⟩
+      have hyne : u.2 ≠ 3 := fun hy => hup (Prod.ext (by omega) hy)
+      have hc : u.2 = 2 ∨ u.2 = 4 := by omega
+      rcases hc with hy2 | hy4
+      · left; exact ⟨Prod.ext (by omega) hy2, Prod.ext (by omega) (by omega)⟩
+      · right; exact ⟨Prod.ext (by omega) hy4, Prod.ext (by omega) (by omega)⟩
+  rcases char u₁ hs1 h1D hu1p hp1M with ⟨e1, p1⟩ | ⟨e1, p1⟩
+  · rcases char u₂ hs2 h2D hu2p hp2M with ⟨e2, _⟩ | ⟨e2, p2⟩
+    · exact absurd (e1.trans e2.symm) hune
+    · exact ⟨e1 ▸ p1, e2 ▸ p2⟩
+  · rcases char u₂ hs2 h2D hu2p hp2M with ⟨e2, p2⟩ | ⟨e2, _⟩
+    · exact ⟨e2 ▸ p2, e1 ▸ p1⟩
+    · exact absurd (e1.trans e2.symm) hune
+
+/-- Collision at `(a+2, 2)`: `DP(a) = DM(a+2) = DM(a+6) = 0` is impossible. -/
+theorem no_dp_dm_y1_and_y3 (M : FullPairing) (h : avoids7m M) (a : Int)
+    (hDP : covCells M (.DP a) = 0)
+    (hDM1 : covCells M (.DM (a + 2)) = 0) (hDM3 : covCells M (.DM (a + 6)) = 0) : False := by
+  have e1 := (dp_dm_y1_forces M h a hDP hDM1).2
+  have e3 := (dp_dm_y3_forces M h a hDP hDM3).1
+  rw [e1] at e3; cases e3
+
+/-- Shifted collision at `(a+2, 2)`: `DP(a) = DM(a+2) = DP(a-2) = DM(a+4) = 0` is impossible. -/
+theorem no_dp_dm_y1_shift_y3 (M : FullPairing) (h : avoids7m M) (a : Int)
+    (hDP1 : covCells M (.DP a) = 0) (hDM1 : covCells M (.DM (a + 2)) = 0)
+    (hDP2 : covCells M (.DP (a - 2)) = 0) (hDM2 : covCells M (.DM (a + 4)) = 0) : False := by
+  have e1 := (dp_dm_y1_forces M h a hDP1 hDM1).2
+  have hDM2' : covCells M (.DM (a - 2 + 6)) = 0 := by simpa [show a - 2 + 6 = a + 4 by omega] using hDM2
+  have e3 := (dp_dm_y3_forces M h (a - 2) hDP2 hDM2').1
+  have e1' := (dp_dm_y1_forces M h a hDP1 hDM1).1
+  have e0 := M.invol (a, 0) (by simp [inStrip])
+  rw [e1'] at e0
+  rw [show a - 2 + 2 = a by omega] at e3
+  rw [e0] at e3; cases e3
+
+private theorem s37_dp_v_forces (M : FullPairing) (h : avoids7m M) (a y₀ : Int)
+    (hy₀ : y₀ = 0 ∨ y₀ = 2 ∨ y₀ = 4)
+    (hDP : covCells M (.DP a) = 0) (hV : covCells M (.V (a + y₀)) = 0) :
+    (y₀ = 0 ∧ M.partner (a + 1, 1) = (a, 2) ∧ M.partner (a + 2, 2) = (a, 4)) ∨
+    (y₀ = 2 ∧ M.partner (a + 1, 1) = (a + 2, 0) ∧ M.partner (a + 3, 3) = (a + 2, 4)) ∨
+    (y₀ = 4 ∧ M.partner (a + 2, 2) = (a + 4, 0) ∧ M.partner (a + 3, 3) = (a + 4, 2)) := by
+  have hps : inStrip (a + y₀, y₀) := by rcases hy₀ with rfl | rfl | rfl <;> simp [inStrip]
+  rcases h.1 (.DP a) (.V (a + y₀)) (a + y₀, y₀) (by intro hc; cases hc) hDP hV hps
+    (by simp [onLine]) (by simp [onLine]) with
+    ⟨u₁, u₂, hune, hu1p, hu2p, hs1, hs2, h1D, h2D, hp1V, _, hp2V, _⟩
+  have char : ∀ (u : Cell), inStrip u → onLine u (.DP a) → u ≠ (a + y₀, y₀) →
+      onLine (M.partner u) (.V (a + y₀)) →
+      M.partner u = (a + y₀, 2 * u.2 - y₀) ∧ 0 ≤ 2 * u.2 - y₀ ∧ 2 * u.2 - y₀ ≤ 4 ∧ u.2 ≠ y₀ := by
+    intro u hsu huD hup hpV
+    have hpu_s := M.in_str u hsu
+    have ho1 := M.on_self u hsu
+    have ho2 := M.on_part u hsu
+    cases hL : M.lineOf u with
+    | DP a' => exact absurd hL (s36_lineOf_ne_DP M u a a' hsu huD hDP)
+    | V x' =>
+      have : M.lineOf (M.partner u) = .V x' := by rw [M.sym_ln u hsu, hL]
+      exact absurd this (s36_lineOf_ne_V M (M.partner u) (a + y₀) x' hpu_s hpV hV)
+    | DM b =>
+      simp only [hL, onLine] at ho1 ho2
+      simp only [onLine] at huD hpV
+      rcases hsu with ⟨hu0, hu4⟩; rcases hpu_s with ⟨hp0, hp4⟩
+      have hyne : u.2 ≠ y₀ := fun hy => hup (Prod.ext (by omega) hy)
+      exact ⟨Prod.ext (by omega) (by omega), by omega, by omega, hyne⟩
+  have r1 := char u₁ hs1 h1D hu1p hp1V
+  have r2 := char u₂ hs2 h2D hu2p hp2V
+  simp only [onLine] at h1D h2D
+  have hy12 : u₁.2 ≠ u₂.2 := fun hy => hune (Prod.ext (by omega) hy)
+  rcases hs1 with ⟨h10, h14⟩; rcases hs2 with ⟨h20, h24⟩
+  rcases hy₀ with rfl | rfl | rfl
+  · left
+    have hpair : (u₁.2 = 1 ∧ u₂.2 = 2) ∨ (u₁.2 = 2 ∧ u₂.2 = 1) := by omega
+    rcases hpair with ⟨hy1, hy2⟩ | ⟨hy1, hy2⟩
+    · have e1 : u₁ = (a + 1, 1) := Prod.ext (by omega) hy1
+      have e2 : u₂ = (a + 2, 2) := Prod.ext (by omega) hy2
+      exact ⟨rfl, by rw [← e1, r1.1, hy1]; exact Prod.ext (by omega) (by omega),
+                  by rw [← e2, r2.1, hy2]; exact Prod.ext (by omega) (by omega)⟩
+    · have e1 : u₁ = (a + 2, 2) := Prod.ext (by omega) hy1
+      have e2 : u₂ = (a + 1, 1) := Prod.ext (by omega) hy2
+      exact ⟨rfl, by rw [← e2, r2.1, hy2]; exact Prod.ext (by omega) (by omega),
+                  by rw [← e1, r1.1, hy1]; exact Prod.ext (by omega) (by omega)⟩
+  · right; left
+    have hpair : (u₁.2 = 1 ∧ u₂.2 = 3) ∨ (u₁.2 = 3 ∧ u₂.2 = 1) := by omega
+    rcases hpair with ⟨hy1, hy2⟩ | ⟨hy1, hy2⟩
+    · have e1 : u₁ = (a + 1, 1) := Prod.ext (by omega) hy1
+      have e2 : u₂ = (a + 3, 3) := Prod.ext (by omega) hy2
+      exact ⟨rfl, by rw [← e1, r1.1, hy1]; exact Prod.ext (by omega) (by omega),
+                  by rw [← e2, r2.1, hy2]; exact Prod.ext (by omega) (by omega)⟩
+    · have e1 : u₁ = (a + 3, 3) := Prod.ext (by omega) hy1
+      have e2 : u₂ = (a + 1, 1) := Prod.ext (by omega) hy2
+      exact ⟨rfl, by rw [← e2, r2.1, hy2]; exact Prod.ext (by omega) (by omega),
+                  by rw [← e1, r1.1, hy1]; exact Prod.ext (by omega) (by omega)⟩
+  · right; right
+    have hpair : (u₁.2 = 2 ∧ u₂.2 = 3) ∨ (u₁.2 = 3 ∧ u₂.2 = 2) := by omega
+    rcases hpair with ⟨hy1, hy2⟩ | ⟨hy1, hy2⟩
+    · have e1 : u₁ = (a + 2, 2) := Prod.ext (by omega) hy1
+      have e2 : u₂ = (a + 3, 3) := Prod.ext (by omega) hy2
+      exact ⟨rfl, by rw [← e1, r1.1, hy1]; exact Prod.ext (by omega) (by omega),
+                  by rw [← e2, r2.1, hy2]; exact Prod.ext (by omega) (by omega)⟩
+    · have e1 : u₁ = (a + 3, 3) := Prod.ext (by omega) hy1
+      have e2 : u₂ = (a + 2, 2) := Prod.ext (by omega) hy2
+      exact ⟨rfl, by rw [← e2, r2.1, hy2]; exact Prod.ext (by omega) (by omega),
+                  by rw [← e1, r1.1, hy1]; exact Prod.ext (by omega) (by omega)⟩
+
+/-- Any uncovered `DP(a)` meeting two distinct uncovered lines in `G_3(5)` must be uncovered-adjacent
+    to `DM(a+4)` (every other pair among `{V(a), V(a+2), V(a+4), DM(a+2), DM(a+6)}` collides!). -/
+theorem deg_U_DP_eq2_forces_dm4 (M : FullPairing) (h : avoids7m M) (a : Int)
+    (U₁ U₂ : G3Line) (hne : U₁ ≠ U₂) (hDP : covCells M (.DP a) = 0)
+    (h1ne : U₁ ≠ .DP a) (h2ne : U₂ ≠ .DP a)
+    (hU₁ : covCells M U₁ = 0) (hU₂ : covCells M U₂ = 0)
+    (p₁ p₂ : Cell) (hs₁ : inStrip p₁) (hs₂ : inStrip p₂)
+    (h1D : onLine p₁ (.DP a)) (h1U : onLine p₁ U₁)
+    (h2D : onLine p₂ (.DP a)) (h2U : onLine p₂ U₂) :
+    covCells M (.DM (a + 4)) = 0 := by
+  have classify : ∀ (U : G3Line) (p : Cell), U ≠ .DP a → covCells M U = 0 →
+      inStrip p → onLine p (.DP a) → onLine p U →
+      U = .DM (a + 4) ∨ U = .V a ∨ U = .V (a + 2) ∨ U = .V (a + 4) ∨
+      U = .DM (a + 2) ∨ U = .DM (a + 6) := by
+    intro U p hUne hU hps hpD hpU
+    rcases hps with ⟨h0, h4⟩
+    cases U with
+    | DP a' => simp only [onLine] at hpD hpU; exact absurd (congrArg G3Line.DP (by omega)) hUne
+    | V x =>
+      simp only [onLine] at hpD hpU
+      have hx : x = a + p.2 := by omega
+      by_cases hodd : p.2 = 1 ∨ p.2 = 3
+      · exfalso; exact no_uncov_V_DP_odd M h x p.2 hodd hU (by rwa [show x - p.2 = a by omega])
+      · have hev : p.2 = 0 ∨ p.2 = 2 ∨ p.2 = 4 := by omega
+        rcases hev with hy | hy | hy
+        · exact Or.inr (Or.inl (congrArg G3Line.V (by omega)))
+        · exact Or.inr (Or.inr (Or.inl (congrArg G3Line.V (by omega))))
+        · exact Or.inr (Or.inr (Or.inr (Or.inl (congrArg G3Line.V (by omega)))))
+    | DM b =>
+      simp only [onLine] at hpD hpU
+      have hb : b = a + 2 * p.2 := by omega
+      by_cases hend : p.2 = 0 ∨ p.2 = 4
+      · exfalso; exact no_uncov_DP_DM_end M h a p.2 hend hDP (hb ▸ hU)
+      · have hmid : p.2 = 1 ∨ p.2 = 2 ∨ p.2 = 3 := by omega
+        rcases hmid with hy | hy | hy
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (congrArg G3Line.DM (by omega))))))
+        · exact Or.inl (congrArg G3Line.DM (by omega))
+        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (congrArg G3Line.DM (by omega))))))
+  have hv0 : covCells M (.V a) = 0 → M.partner (a + 1, 1) = (a, 2) ∧ M.partner (a + 2, 2) = (a, 4) :=
+    fun hv => by
+      rcases s37_dp_v_forces M h a 0 (Or.inl rfl) hDP (by simpa using hv) with ⟨_, r⟩ | ⟨hc, _⟩ | ⟨hc, _⟩
+      · exact r
+      · omega
+      · omega
+  have hv2 : covCells M (.V (a + 2)) = 0 → M.partner (a + 1, 1) = (a + 2, 0) ∧ M.partner (a + 3, 3) = (a + 2, 4) :=
+    fun hv => by
+      rcases s37_dp_v_forces M h a 2 (Or.inr (Or.inl rfl)) hDP hv with ⟨hc, _⟩ | ⟨_, r⟩ | ⟨hc, _⟩
+      · omega
+      · exact r
+      · omega
+  have hv4 : covCells M (.V (a + 4)) = 0 → M.partner (a + 2, 2) = (a + 4, 0) ∧ M.partner (a + 3, 3) = (a + 4, 2) :=
+    fun hv => by
+      rcases s37_dp_v_forces M h a 4 (Or.inr (Or.inr rfl)) hDP hv with ⟨hc, _⟩ | ⟨hc, _⟩ | ⟨_, r⟩
+      · omega
+      · omega
+      · exact r
+  rcases classify U₁ p₁ h1ne hU₁ hs₁ h1D h1U with rfl | rfl | rfl | rfl | rfl | rfl
+  · exact hU₁
+  all_goals rcases classify U₂ p₂ h2ne hU₂ hs₂ h2D h2U with rfl | rfl | rfl | rfl | rfl | rfl
+  all_goals try exact hU₂
+  all_goals try exact absurd rfl hne
+  all_goals exfalso
+  · have e1 := (hv0 hU₁).1; have e2 := (hv2 hU₂).1; rw [e1] at e2; have := congrArg Prod.fst e2; omega
+  · have e1 := (hv0 hU₁).2; have e2 := (hv4 hU₂).1; rw [e1] at e2; have := congrArg Prod.fst e2; omega
+  · have e1 := (hv0 hU₁).2; have e2 := (dp_dm_y1_forces M h a hDP hU₂).2; rw [e1] at e2; have := congrArg Prod.fst e2; omega
+  · have e1 := (hv0 hU₁).2; have e2 := (dp_dm_y3_forces M h a hDP hU₂).1; rw [e1] at e2; have := congrArg Prod.fst e2; omega
+  · have e1 := (hv2 hU₁).1; have e2 := (hv0 hU₂).1; rw [e1] at e2; have := congrArg Prod.fst e2; omega
+  · have e1 := (hv2 hU₁).2; have e2 := (hv4 hU₂).2; rw [e1] at e2; have := congrArg Prod.fst e2; omega
+  · have e1 := (hv2 hU₁).1; have e2 := (dp_dm_y1_forces M h a hDP hU₂).1
+    have hi := M.invol (a, 0) (by simp [inStrip]); rw [e2] at hi
+    have hj := M.invol (a + 1, 1) (by simp [inStrip]); rw [e1] at hj
+    have e3 := (dp_dm_y1_forces M h a hDP hU₂).2
+    -- `(a, 2)` is paired to `(a, 0)` by `DM(a+2)` and `(a+1,1)` is paired to `(a+2,0)` by `V(a+2)`,
+    -- so `(a+2, 0)` is paired to BOTH `(a+2, 2)` AND `(a+1, 1)`!
+    have hk := M.invol (a + 2, 2) (by simp [inStrip]); rw [e3] at hk
+    rw [hj] at hk; have := congrArg Prod.fst hk; omega
+  · have e1 := (hv2 hU₁).2; have e2 := (dp_dm_y3_forces M h a hDP hU₂).1
+    have hj := M.invol (a + 3, 3) (by simp [inStrip]); rw [e1] at hj
+    have hk := M.invol (a + 2, 2) (by simp [inStrip]); rw [e2] at hk
+    rw [hj] at hk; have := congrArg Prod.fst hk; omega
+  · have e1 := (hv4 hU₁).1; have e2 := (hv0 hU₂).2; rw [e1] at e2; have := congrArg Prod.fst e2; omega
+  · have e1 := (hv4 hU₁).2; have e2 := (hv2 hU₂).2; rw [e1] at e2; have := congrArg Prod.fst e2; omega
+  · have e1 := (hv4 hU₁).1; have e2 := (dp_dm_y1_forces M h a hDP hU₂).2; rw [e1] at e2; have := congrArg Prod.fst e2; omega
+  · have e1 := (hv4 hU₁).1; have e2 := (dp_dm_y3_forces M h a hDP hU₂).1; rw [e1] at e2; have := congrArg Prod.fst e2; omega
+  · have e1 := (dp_dm_y1_forces M h a hDP hU₁).2; have e2 := (hv0 hU₂).2; rw [e1] at e2; have := congrArg Prod.fst e2; omega
+  · have e1 := (dp_dm_y1_forces M h a hDP hU₁).2; have e2 := (hv2 hU₂).1
+    have hj := M.invol (a + 1, 1) (by simp [inStrip]); rw [e2] at hj
+    have hk := M.invol (a + 2, 2) (by simp [inStrip]); rw [e1] at hk
+    rw [hj] at hk; have := congrArg Prod.fst hk; omega
+  · have e1 := (dp_dm_y1_forces M h a hDP hU₁).2; have e2 := (hv4 hU₂).1; rw [e1] at e2; have := congrArg Prod.fst e2; omega
+  · exact no_dp_dm_y1_and_y3 M h a hDP hU₁ hU₂
+  · have e1 := (dp_dm_y3_forces M h a hDP hU₁).1; have e2 := (hv0 hU₂).2; rw [e1] at e2; have := congrArg Prod.fst e2; omega
+  · have e1 := (dp_dm_y3_forces M h a hDP hU₁).1; have e2 := (hv2 hU₂).2
+    have hj := M.invol (a + 3, 3) (by simp [inStrip]); rw [e2] at hj
+    have hk := M.invol (a + 2, 2) (by simp [inStrip]); rw [e1] at hk
+    rw [hj] at hk; have := congrArg Prod.fst hk; omega
+  · have e1 := (dp_dm_y3_forces M h a hDP hU₁).1; have e2 := (hv4 hU₂).1; rw [e1] at e2; have := congrArg Prod.fst e2; omega
+  · exact no_dp_dm_y1_and_y3 M h a hDP hU₂ hU₁
+
+/-- **Core theorem**: if `DM(b) ∈ DM₁` has a matched cell `u₁ = (b - y₁, y₁)` whose `DP` line
+    `DP(b - 2y₁)` is uncovered, then setting `u₀ = M.partner u₁ = (b - y₀, y₀)`:
+    - **either** `c(V(b - y₀)) = 2` (with `(b - y₀, y₀)` on `DM(b)` as its unique outside cell),
+    - **or** `y₀ ∈ {0, 2, 4}` and `c(V(b - y₀)) = 1` with `V(b - y₀)`'s unique pair strictly inside
+      `{0, 2, 4} \ {y₀}`. -/
+theorem dm1_one_dp0_forces_v2_or_v1_even (M : FullPairing) (h : avoids7m M) (b : Int)
+    (hDM1 : covCells M (.DM b) = 2) (u₁ : Cell) (hs1 : inStrip u₁)
+    (hl1 : M.lineOf u₁ = .DM b)
+    (hDP1 : covCells M (.DP (b - 2 * u₁.2)) = 0) :
+    let u₀ := M.partner u₁
+    (covCells M (.V u₀.1) = 4 ∧ M.lineOf u₀ = .DM b) ∨
+    ((u₀.2 = 0 ∨ u₀.2 = 2 ∨ u₀.2 = 4) ∧ covCells M (.V u₀.1) = 2 ∧
+      ∀ p, inStrip p → M.lineOf p = .V u₀.1 → (p.2 = 0 ∨ p.2 = 2 ∨ p.2 = 4) ∧ p.2 ≠ u₀.2) := by
+  intro u₀
+  have hs0 : inStrip u₀ := M.in_str u₁ hs1
+  have hl0 : M.lineOf u₀ = .DM b := by rw [M.sym_ln u₁ hs1, hl1]
+  have hu1_on := hl1 ▸ M.on_self u₁ hs1
+  have hu0_on := hl0 ▸ M.on_self u₀ hs0
+  simp only [onLine] at hu1_on hu0_on
+  have hDP1_on : onLine u₁ (.DP (b - 2 * u₁.2)) := by simp [onLine]; omega
+  rcases h.2 (.DP (b - 2 * u₁.2)) u₁ hDP1 hs1 hDP1_on (by rw [hl1]; exact hDM1) with
+    ⟨w, hwu, hsw, hwD, hu0L⟩
+  have hwo := M.on_self w hsw
+  simp only [onLine] at hwD
+  have hw_V : M.lineOf w = .V u₀.1 ∧ w.1 = u₀.1 := by
+    cases hLw : M.lineOf w with
+    | DP a' => exact absurd hLw (s36_lineOf_ne_DP M w (b - 2 * u₁.2) a' hsw hwD hDP1)
+    | DM b' =>
+      simp only [hLw, onLine] at hwo hu0L
+      dsimp only [u₀] at hu0_on hu0L
+      exact absurd (Prod.ext (by omega) (by omega) : w = u₁) hwu
+    | V x' =>
+      simp only [hLw, onLine] at hwo hu0L
+      dsimp only [u₀] at hu0_on hu0L ⊢
+      exact ⟨congrArg G3Line.V (by omega), by omega⟩
+  have hge2 := s36_covCells_ge2_of_lineOf M w (.V u₀.1) hsw hw_V.1
+  rcases s36_covCells_even M (.V u₀.1) with h0 | h2 | h4
+  · omega
+  · right
+    rcases h.2 (.DP (b - 2 * u₁.2)) w hDP1 hsw (by simp [onLine]; omega) (by rw [hw_V.1]; exact h2) with
+      ⟨z, hzw, hsz, hzD, hpzL⟩
+    let q := M.partner w
+    have hqs : inStrip q := M.in_str w hsw
+    have hq_on := hw_V.1 ▸ M.on_part w hsw
+    have hq_l : M.lineOf q = .V u₀.1 := by rw [M.sym_ln w hsw, hw_V.1]
+    have hq_ne_u0 : q ≠ u₀ := fun he => by
+      have : M.lineOf q = .DM b := he ▸ hl0
+      rw [hq_l] at this; cases this
+    have hw_ne_u0 : w ≠ u₀ := fun he => by
+      have : M.lineOf w = .DM b := he ▸ hl0
+      rw [hw_V.1] at this; cases this
+    have hq_ne_w : q ≠ w := M.ne_self w hsw
+    have hzo := M.on_self z hsz
+    simp only [onLine] at hzD hq_on
+    have hq_even : (u₀.2 = 0 ∨ u₀.2 = 2 ∨ u₀.2 = 4) ∧
+                   (w.2 = 0 ∨ w.2 = 2 ∨ w.2 = 4) ∧ (q.2 = 0 ∨ q.2 = 2 ∨ q.2 = 4) ∧
+                   w.2 ≠ u₀.2 ∧ q.2 ≠ u₀.2 := by
+      rcases hsw with ⟨hw0, hw4⟩; rcases hqs with ⟨hq0, hq4⟩; rcases hs0 with ⟨hu00, hu04⟩
+      dsimp only [q] at hq_on hq_ne_u0 hq_ne_w hq0 hq4 hpzL
+      dsimp only [u₀] at hu0_on hu00 hu04 hw_V hq_on hq_ne_u0 hw_ne_u0 ⊢
+      have hne_wu : w.2 ≠ (M.partner u₁).2 := fun hy => hw_ne_u0 (Prod.ext hw_V.2 hy)
+      have hne_qu : (M.partner w).2 ≠ (M.partner u₁).2 := fun hy => hq_ne_u0 (Prod.ext hq_on hy)
+      have hne_qw : (M.partner w).2 ≠ w.2 := fun hy => hq_ne_w (Prod.ext (by omega) hy)
+      cases hLz : M.lineOf z with
+      | DP a' => exact absurd hLz (s36_lineOf_ne_DP M z (b - 2 * u₁.2) a' hsz hzD hDP1)
+      | V x' =>
+        simp only [hLz, onLine] at hzo hpzL
+        exact absurd (Prod.ext (by omega) (by omega) : z = w) hzw
+      | DM b' =>
+        simp only [hLz, onLine] at hzo hpzL
+        rcases hsz with ⟨hz0, hz4⟩; rcases hs1 with ⟨hu10, hu14⟩
+        dsimp only [q] at hq0 hq4 ⊢
+        omega
+    refine ⟨hq_even.1, h2, fun p hsp hlp => ?_⟩
+    -- Since `covCells M (.V u₀.1) = 2`, the only cells on `V(u₀.1)` are `w` and `q`!
+    have hp_on := hlp ▸ M.on_self p hsp
+    simp only [onLine] at hp_on
+    have hp_wq : p = w ∨ p = q := by
+      by_cases he : p = w ∨ p = q
+      · exact he
+      · exfalso
+        have hnw : p.2 ≠ w.2 := fun hy => he (Or.inl (Prod.ext (by omega) hy))
+        dsimp only [q] at he hq_on hq_ne_w hqs
+        have hnq : p.2 ≠ (M.partner w).2 := fun hy => he (Or.inr (Prod.ext (by omega) hy))
+        have hne_qw : (M.partner w).2 ≠ w.2 := fun hy => hq_ne_w (Prod.ext (by omega) hy)
+        rcases hsp with ⟨hp0, hp4⟩; rcases hsw with ⟨hw0, hw4⟩; rcases hqs with ⟨hq0, hq4⟩
+        have h3ge : 3 ≤ covCells M (.V u₀.1) :=
+          s36_countP_ge3_of_ne
+            (List.mem_range.mpr (by omega) : p.2.toNat ∈ List.range 5)
+            (List.mem_range.mpr (by omega) : w.2.toNat ∈ List.range 5)
+            (List.mem_range.mpr (by omega) : (M.partner w).2.toNat ∈ List.range 5)
+            (by omega) (by omega) (by omega)
+            (decide_eq_true (by simpa [lineCell, show ((p.2.toNat : Nat) : Int) = p.2 by omega, ← hp_on] using hlp))
+            (decide_eq_true (by simpa [lineCell, show ((w.2.toNat : Nat) : Int) = w.2 by omega, ← hw_V.2] using hw_V.1))
+            (decide_eq_true (by simpa [lineCell, show (((M.partner w).2.toNat : Nat) : Int) = (M.partner w).2 by omega, ← hq_on] using hq_l))
+        omega
+    rcases hp_wq with rfl | rfl
+    · exact ⟨hq_even.2.1, hq_even.2.2.2.1⟩
+    · exact ⟨hq_even.2.2.1, hq_even.2.2.2.2⟩
+  · exact Or.inl ⟨h4, hl0⟩
+
+/-- Sharp parity-only version of §36's `dp0_dm1_forces_v2`: only requires `c(DP(b - 2y)) = 0`
+    for `y ∈ {0, 1, 2, 3, 4}` (all `≡ b mod 2`!). -/
+theorem dp0_dm1_parity_forces_v2 (M : FullPairing) (h : avoids7m M) (b : Int)
+    (hDP : ∀ y : Int, 0 ≤ y ∧ y ≤ 4 → covCells M (.DP (b - 2 * y)) = 0)
+    (hDM1 : covCells M (.DM b) = 2) :
+    (covCells M (.V (b - 1)) = 4 ∧ M.lineOf (b - 1, 1) = .DM b) ∨
+    (covCells M (.V (b - 3)) = 4 ∧ M.lineOf (b - 3, 3) = .DM b) := by
+  have hex : ∃ y₁ : Nat, y₁ < 5 ∧ M.lineOf (lineCell (.DM b) (y₁ : Int)) = .DM b := by
+    by_cases he : ∃ y₁ : Nat, y₁ < 5 ∧ M.lineOf (lineCell (.DM b) (y₁ : Int)) = .DM b
+    · exact he
+    · exfalso
+      have h0 : covCells M (.DM b) = 0 := by
+        unfold covCells; rw [List.countP_eq_zero]
+        intro n hn hd; exact he ⟨n, List.mem_range.mp hn, of_decide_eq_true hd⟩
+      omega
+  rcases hex with ⟨y₁n, hy₁n5, hl1⟩
+  let u₁ := lineCell (.DM b) (y₁n : Int)
+  let u₂ := M.partner u₁
+  have hs1 : inStrip u₁ := lineCell_inStrip (.DM b) _ ⟨by omega, by omega⟩
+  have hs2 : inStrip u₂ := M.in_str u₁ hs1
+  have hl2 : M.lineOf u₂ = .DM b := by rw [M.sym_ln u₁ hs1, hl1]
+  have hu1_eq : u₁ = (b - u₁.2, u₁.2) := by
+    have := (onLine_iff_lineCell (.DM b) u₁).mp (hl1 ▸ M.on_self u₁ hs1); simpa [lineCell] using this
+  have hu2_eq : u₂ = (b - u₂.2, u₂.2) := by
+    have := (onLine_iff_lineCell (.DM b) u₂).mp (hl2 ▸ M.on_self u₂ hs2); simpa [lineCell] using this
+  have hys1 : 0 ≤ u₁.2 ∧ u₁.2 ≤ 4 := hs1
+  have hys2 : 0 ≤ u₂.2 ∧ u₂.2 ≤ 4 := hs2
+  have hyne : u₁.2 ≠ u₂.2 := fun he => M.ne_self u₁ hs1 (show u₂ = u₁ by rw [hu1_eq, hu2_eq, he])
+  have cross_on_DP : ∀ (u : Cell), inStrip u → M.lineOf u = .DM b →
+      let v := M.partner u
+      ∃ wy : Int, 0 ≤ wy ∧ wy ≤ 4 ∧ wy ≠ u.2 ∧
+        (v.1 = b - 2 * u.2 + wy ∨ v.1 + v.2 = b - 2 * u.2 + 2 * wy) := by
+    intro u hsu hlu v
+    have hsu_on := hlu ▸ M.on_self u hsu
+    simp only [onLine] at hsu_on
+    have hu1 : u.1 = b - u.2 := by omega
+    have hDPa : covCells M (.DP (b - 2 * u.2)) = 0 := hDP u.2 hsu
+    rcases h.2 (.DP (b - 2 * u.2)) u hDPa hsu (by simp [onLine]; omega) (by rw [hlu]; exact hDM1) with
+      ⟨w, hwu, hsw, hwD, hvwL⟩
+    have hwo := M.on_self w hsw
+    simp only [onLine] at hwD
+    have hw_ne_y : w.2 ≠ u.2 := fun he => hwu (Prod.ext (by omega) he)
+    rcases hsw with ⟨hw0, hw4⟩
+    refine ⟨w.2, hw0, hw4, hw_ne_y, ?_⟩
+    cases hLw : M.lineOf w with
+    | DP a' => exact absurd hLw (s36_lineOf_ne_DP M w (b - 2 * u.2) a' ⟨hw0, hw4⟩ hwD hDPa)
+    | V x' => simp only [hLw, onLine] at hwo hvwL; dsimp only [v]; left; omega
+    | DM b' => simp only [hLw, onLine] at hwo hvwL; dsimp only [v]; right; omega
+  have c1 := cross_on_DP u₁ hs1 hl1
+  have c2 := cross_on_DP u₂ hs2 hl2
+  simp only [show M.partner u₁ = u₂ from rfl, show M.partner u₂ = u₁ from M.invol u₁ hs1] at c1 c2
+  have hu1x : u₁.1 = b - u₁.2 := congrArg Prod.fst hu1_eq
+  have hu2x : u₂.1 = b - u₂.2 := congrArg Prod.fst hu2_eq
+  have h1_pair : (u₁.2 = 1 ∧ u₂.2 = 2) ∨ (u₁.2 = 2 ∧ u₂.2 = 1) ∨
+                 (u₁.2 = 2 ∧ u₂.2 = 3) ∨ (u₁.2 = 3 ∧ u₂.2 = 2) := by
+    rcases c1 with ⟨_, _, _, _, _⟩; rcases c2 with ⟨_, _, _, _, _⟩; omega
+  -- Apply `dm1_one_dp0_forces_v2_or_v1_even` to `u₂ = (b-2, 2)` (partner `u₁ ∈ {1, 3}`):
+  -- since `u₁.2` is odd, the `V₁`-even branch is immediately impossible, forcing `V₂`!
+  rcases h1_pair with ⟨hy1, hy2⟩ | ⟨hy1, hy2⟩ | ⟨hy1, hy2⟩ | ⟨hy1, hy2⟩
+  · have e1 : u₁ = (b - 1, 1) := by rw [hu1_eq, hy1]
+    have e2 : u₂ = (b - 2, 2) := by rw [hu2_eq, hy2]
+    rcases dm1_one_dp0_forces_v2_or_v1_even M h b hDM1 u₂ hs2 hl2 (by rw [hy2]; exact hDP 2 (by omega)) with
+      ⟨hv, hl⟩ | ⟨hodd, _, _⟩
+    · rw [M.invol u₁ hs1, e1] at hv hl; exact Or.inl ⟨hv, hl⟩
+    · rw [M.invol u₁ hs1, hy1] at hodd; omega
+  · have e1 : u₁ = (b - 2, 2) := by rw [hu1_eq, hy1]
+    have e2 : u₂ = (b - 1, 1) := by rw [hu2_eq, hy2]
+    rcases dm1_one_dp0_forces_v2_or_v1_even M h b hDM1 u₁ hs1 hl1 (by rw [hy1]; exact hDP 2 (by omega)) with
+      ⟨hv, hl⟩ | ⟨hodd, _, _⟩
+    · change covCells M (.V u₂.1) = 4 at hv; change M.lineOf u₂ = .DM b at hl
+      rw [e2] at hv hl; exact Or.inl ⟨hv, hl⟩
+    · change u₂.2 = 0 ∨ u₂.2 = 2 ∨ u₂.2 = 4 at hodd; rw [hy2] at hodd; omega
+  · have e1 : u₁ = (b - 2, 2) := by rw [hu1_eq, hy1]
+    have e2 : u₂ = (b - 3, 3) := by rw [hu2_eq, hy2]
+    rcases dm1_one_dp0_forces_v2_or_v1_even M h b hDM1 u₁ hs1 hl1 (by rw [hy1]; exact hDP 2 (by omega)) with
+      ⟨hv, hl⟩ | ⟨hodd, _, _⟩
+    · change covCells M (.V u₂.1) = 4 at hv; change M.lineOf u₂ = .DM b at hl
+      rw [e2] at hv hl; exact Or.inr ⟨hv, hl⟩
+    · change u₂.2 = 0 ∨ u₂.2 = 2 ∨ u₂.2 = 4 at hodd; rw [hy2] at hodd; omega
+  · have e1 : u₁ = (b - 3, 3) := by rw [hu1_eq, hy1]
+    have e2 : u₂ = (b - 2, 2) := by rw [hu2_eq, hy2]
+    rcases dm1_one_dp0_forces_v2_or_v1_even M h b hDM1 u₂ hs2 hl2 (by rw [hy2]; exact hDP 2 (by omega)) with
+      ⟨hv, hl⟩ | ⟨hodd, _, _⟩
+    · rw [M.invol u₁ hs1, e1] at hv hl; exact Or.inr ⟨hv, hl⟩
+    · rw [M.invol u₁ hs1, hy1] at hodd; omega
+
+/-- Helper: horizontal reflection `(x, y) ↦ (-x, y)` of a `7m`-avoiding full pairing. -/
+private def s37FlipPairing (M : FullPairing) : FullPairing :=
+  let flipC : Cell → Cell := fun p => (-p.1, p.2)
+  let flipL : G3Line → G3Line := fun
+    | .V x  => .V (-x)
+    | .DP a => .DM (-a)
+    | .DM b => .DP (-b)
+  {
+    partner := fun p => flipC (M.partner (flipC p))
+    lineOf  := fun p => flipL (M.lineOf (flipC p))
+    invol   := fun p hs => by
+      have hi : flipC (flipC p) = p := by cases p; simp [flipC]
+      have h' : inStrip (flipC p) := by simpa [inStrip, flipC] using hs
+      change flipC (M.partner (flipC (flipC (M.partner (flipC p))))) = p
+      have hi2 : flipC (flipC (M.partner (flipC p))) = M.partner (flipC p) := by cases M.partner (flipC p); simp [flipC]
+      rw [hi2, M.invol (flipC p) h', hi]
+    ne_self := fun p hs he => by
+      have h' : inStrip (flipC p) := by simpa [inStrip, flipC] using hs
+      exact M.ne_self (flipC p) h' (by
+        have h1 := congrArg Prod.fst he; have h2 := congrArg Prod.snd he
+        dsimp only [flipC] at h1 h2 ⊢; exact Prod.ext (by omega) h2)
+    in_str  := fun p hs => by
+      have h' : inStrip (flipC p) := by simpa [inStrip, flipC] using hs
+      simpa [inStrip, flipC] using M.in_str (flipC p) h'
+    on_self := fun p hs => by
+      have h' : inStrip (flipC p) := by simpa [inStrip, flipC] using hs
+      have ho := M.on_self (flipC p) h'
+      cases hL : M.lineOf (flipC p) <;> simp [hL, onLine, flipC, flipL] at ho ⊢ <;> omega
+    on_part := fun p hs => by
+      have h' : inStrip (flipC p) := by simpa [inStrip, flipC] using hs
+      have ho := M.on_part (flipC p) h'
+      cases hL : M.lineOf (flipC p) <;> simp [hL, onLine, flipC, flipL] at ho ⊢ <;> omega
+    sym_ln  := fun p hs => by
+      have hi : flipC (flipC p) = p := by cases p; simp [flipC]
+      have h' : inStrip (flipC p) := by simpa [inStrip, flipC] using hs
+      simp [flipC, M.sym_ln (flipC p) h']
+  }
+
+private theorem s37_flip_cov (M : FullPairing) (L : G3Line) :
+    covCells (s37FlipPairing M) L =
+      covCells M (match L with | .V x => .V (-x) | .DP a => .DM (-a) | .DM b => .DP (-b)) := by
+  let flipL : G3Line → G3Line := fun
+    | .V x  => .V (-x)
+    | .DP a => .DM (-a)
+    | .DM b => .DP (-b)
+  have hcell : ∀ (L' : G3Line) (y : Int), (- (lineCell L' y).1, (lineCell L' y).2) = lineCell (flipL L') y := by
+    intro L' y; cases L' <;> simp [lineCell, flipL] <;> omega
+  have hinj : ∀ L₁ L₂, flipL L₁ = flipL L₂ → L₁ = L₂ := by
+    intro L₁ L₂ he; cases L₁ <;> cases L₂ <;> simp [flipL] at he ⊢ <;> omega
+  have hff : ∀ L', flipL (flipL L') = L' := fun L' => by cases L' <;> simp [flipL]
+  unfold covCells; congr 1; funext (y : Nat)
+  dsimp only [s37FlipPairing]
+  change decide (flipL (M.lineOf (-(lineCell L (y : Int)).1, (lineCell L (y : Int)).2)) = L) =
+         decide (M.lineOf (lineCell (flipL L) (y : Int)) = flipL L)
+  simp only [hcell L (y : Int)]
+  by_cases he : M.lineOf (lineCell (flipL L) (y : Int)) = flipL L
+  · simp [he, hff]
+  · have hne : flipL (M.lineOf (lineCell (flipL L) (y : Int))) ≠ L := fun hf =>
+      he (by have := congrArg flipL hf; rwa [hff] at this)
+    simp [he, hne]
+
+private theorem s37_flip_avoids (M : FullPairing) (h : avoids7m M) : avoids7m (s37FlipPairing M) := by
+  let flipC : Cell → Cell := fun p => (-p.1, p.2)
+  let flipL : G3Line → G3Line := fun
+    | .V x  => .V (-x)
+    | .DP a => .DM (-a)
+    | .DM b => .DP (-b)
+  have hci : ∀ p, flipC (flipC p) = p := fun ⟨x, y⟩ => by simp [flipC]
+  have hli : ∀ L₁ L₂, flipL L₁ = flipL L₂ → L₁ = L₂ := by
+    intro L₁ L₂ he; cases L₁ <;> cases L₂ <;> simp [flipL] at he ⊢ <;> omega
+  have hff : ∀ L, flipL (flipL L) = L := fun L => by cases L <;> simp [flipL]
+  have hon : ∀ p L, onLine (flipC p) (flipL L) ↔ onLine p L := by
+    intro ⟨x, y⟩ L; cases L <;> simp [flipC, flipL, onLine] <;> omega
+  have hin : ∀ p, inStrip (flipC p) ↔ inStrip p := fun _ => by simp [inStrip, flipC]
+  refine ⟨?_, ?_⟩
+  · intro U₁ U₂ p hne h1 h2 hps hp1 hp2
+    have hne' : flipL U₁ ≠ flipL U₂ := fun he => hne (hli _ _ he)
+    rcases h.1 (flipL U₁) (flipL U₂) (flipC p) hne'
+      (by rwa [← s37_flip_cov]) (by rwa [← s37_flip_cov])
+      ((hin p).mpr hps) ((hon p U₁).mpr hp1) ((hon p U₂).mpr hp2) with
+      ⟨u₁, u₂, hu12, hu1p, hu2p, hs1, hs2, h11, h21, hp12, hp1p, hp22, hp2p⟩
+    refine ⟨flipC u₁, flipC u₂,
+      fun he => hu12 (by have := congrArg flipC he; simpa [hci] using this),
+      fun he => hu1p (by have := congrArg flipC he; simpa [hci] using this),
+      fun he => hu2p (by have := congrArg flipC he; simpa [hci] using this),
+      (hin u₁).mpr hs1, (hin u₂).mpr hs2,
+      by have := (hon u₁ (flipL U₁)).mpr h11; rwa [hff] at this,
+      by have := (hon u₂ (flipL U₁)).mpr h21; rwa [hff] at this,
+      by dsimp [s37FlipPairing]; change onLine (flipC (M.partner (flipC (flipC u₁)))) U₂; rw [hci]
+         have := (hon (M.partner u₁) (flipL U₂)).mpr hp12; rwa [hff] at this,
+      fun he => hp1p (by dsimp [s37FlipPairing] at he; change flipC (M.partner (flipC (flipC u₁))) = p at he
+                         rw [hci] at he; have := congrArg flipC he; simpa [hci] using this),
+      by dsimp [s37FlipPairing]; change onLine (flipC (M.partner (flipC (flipC u₂)))) U₂; rw [hci]
+         have := (hon (M.partner u₂) (flipL U₂)).mpr hp22; rwa [hff] at this,
+      fun he => hp2p (by dsimp [s37FlipPairing] at he; change flipC (M.partner (flipC (flipC u₂))) = p at he
+                         rw [hci] at he; have := congrArg flipC he; simpa [hci] using this)⟩
+  · intro U u hU hus huU hLu
+    have hL' : covCells M (M.lineOf (flipC u)) = 2 := by
+      have hc := s37_flip_cov M (flipL (M.lineOf (flipC u)))
+      change covCells (s37FlipPairing M) (flipL (M.lineOf (flipC u))) = covCells M (flipL (flipL (M.lineOf (flipC u)))) at hc
+      rw [hff] at hc; exact hc.symm.trans hLu
+    rcases h.2 (flipL U) (flipC u) (by rwa [← s37_flip_cov]) ((hin u).mpr hus) ((hon u U).mpr huU) hL' with
+      ⟨w, hwu, hsw, hwU, hpwL⟩
+    refine ⟨flipC w,
+      fun he => hwu (by have := congrArg flipC he; simpa [hci] using this),
+      (hin w).mpr hsw,
+      by have := (hon w (flipL U)).mpr hwU; rwa [hff] at this,
+      by dsimp [s37FlipPairing]
+         have hw1 : (-(flipC w).1, (flipC w).2) = w := by cases w; simp [flipC]
+         rw [hw1]; exact (hon (M.partner (flipC u)) (M.lineOf w)).mpr hpwL⟩
+
+/-- Mirror of `dp0_dm1_parity_forces_v2`: if `DM(a + 2y) = 0` for `y ∈ {0..4}` and `c(DP(a)) = 1`,
+    then `c(V(a+1)) = 2` (with `(a+1,1)` on `DP(a)`) or `c(V(a+3)) = 2` (with `(a+3,3)` on `DP(a)`). -/
+theorem dm0_dp1_parity_forces_v2 (M : FullPairing) (h : avoids7m M) (a : Int)
+    (hDM : ∀ y : Int, 0 ≤ y ∧ y ≤ 4 → covCells M (.DM (a + 2 * y)) = 0)
+    (hDP1 : covCells M (.DP a) = 2) :
+    (covCells M (.V (a + 1)) = 4 ∧ M.lineOf (a + 1, 1) = .DP a) ∨
+    (covCells M (.V (a + 3)) = 4 ∧ M.lineOf (a + 3, 3) = .DP a) := by
+  have hres := dp0_dm1_parity_forces_v2 (s37FlipPairing M) (s37_flip_avoids M h) (-a)
+    (fun y hy => by rw [s37_flip_cov]; simpa [show -(-a - 2 * y) = a + 2 * y by omega] using hDM y hy)
+    (by rw [s37_flip_cov]; simpa using hDP1)
+  rcases hres with ⟨hv, hl⟩ | ⟨hv, hl⟩
+  · left
+    rw [s37_flip_cov] at hv
+    refine ⟨by simpa [show -(-a - 1) = a + 1 by omega] using hv, ?_⟩
+    dsimp [s37FlipPairing] at hl
+    cases hm : M.lineOf (-(-a - 1), 1) with
+    | V _ => simp [hm] at hl
+    | DM _ => simp [hm] at hl
+    | DP a' => simp [hm] at hl; rw [hl] at hm; rw [show -(-a - 1) = a + 1 by omega] at hm; exact hm
+  · right
+    rw [s37_flip_cov] at hv
+    refine ⟨by simpa [show -(-a - 3) = a + 3 by omega] using hv, ?_⟩
+    dsimp [s37FlipPairing] at hl
+    cases hm : M.lineOf (-(-a - 3), 3) with
+    | V _ => simp [hm] at hl
+    | DM _ => simp [hm] at hl
+    | DP a' => simp [hm] at hl; rw [hl] at hm; rw [show -(-a - 3) = a + 3 by omega] at hm; exact hm
+
+/-- **Complete non-periodic impossibility of ALL parity-decoupled full pairings on `G_3(5)`**:
+    For ANY `7m`-avoiding full pairing (arbitrary `V, DP(odd), DM(even) ∈ {0, 1, 2}`!), it is
+    impossible to leave `DP(2k)` (`-2 ≤ k ≤ 9`) and `DM(2k+1)` (`0 ≤ k ≤ 11`) uncovered
+    (`104 ≤ 100` contradiction in `[0..19] × {0..4}` via `DM₁^{even} ↪ V₂^{odd}` and
+    `DP₁^{odd} ↪ V₂^{even}`). Subsumes §34's `no_parity_decoupled_pairing`. -/
+theorem no_any_parity_decoupled_pairing (M : FullPairing) (h : avoids7m M)
+    (hDPe : ∀ k : Int, -2 ≤ k ∧ k ≤ 9 → covCells M (.DP (2 * k)) = 0)
+    (hDMo : ∀ k : Int, 0 ≤ k ∧ k ≤ 11 → covCells M (.DM (2 * k + 1)) = 0) : False := by
+  have hDP_zero : ∀ a : Int, -4 ≤ a ∧ a ≤ 18 → a % 2 = 0 → covCells M (.DP a) = 0 := by
+    intro a ha hev; simpa [show 2 * (a / 2) = a by omega] using hDPe (a / 2) (by omega)
+  have hDM_zero : ∀ b : Int, 1 ≤ b ∧ b ≤ 23 → b % 2 = 1 → covCells M (.DM b) = 0 := by
+    intro b hb hodd; simpa [show 2 * (b / 2) + 1 = b by omega] using hDMo (b / 2) (by omega)
+  -- `V(0..19)`, `DM(even 4..18)`, and `DP(odd 1..15)` are ALL automatically covered (`covCells ≥ 2`)!
+  have hV_pos : ∀ x : Int, 0 ≤ x ∧ x ≤ 19 → 2 ≤ covCells M (.V x) := by
+    intro x hx; by_cases hz : covCells M (.V x) = 0
+    · exfalso
+      by_cases hev : x % 2 = 0
+      · exact no_uncov_V_DM_odd M h x 1 (Or.inl rfl) hz (hDM_zero (x + 1) (by omega) (by omega))
+      · exact no_uncov_V_DP_odd M h x 1 (Or.inl rfl) hz (hDP_zero (x - 1) (by omega) (by omega))
+    · have := s36_covCells_even M (.V x); omega
+  have hDM_pos : ∀ k : Nat, k < 8 → 2 ≤ covCells M (.DM ((2 * k + 4 : Nat) : Int)) := by
+    intro k hk; let b : Int := ((2 * k + 4 : Nat) : Int)
+    by_cases hz : covCells M (.DM b) = 0
+    · exfalso; exact no_uncov_DP_DM_end M h b 0 (Or.inl rfl)
+        (hDP_zero b (by dsimp [b]; omega) (by dsimp [b]; omega)) (by simpa using hz)
+    · rcases s36_covCells_even M (.DM b) with h0 | h2 | h4
+      · exact absurd h0 hz
+      · exact (h2 ▸ Nat.le_refl 2 : 2 ≤ covCells M (.DM b))
+      · exact (h4 ▸ (by decide : 2 ≤ 4) : 2 ≤ covCells M (.DM b))
+  have hDP_pos : ∀ k : Nat, k < 8 → 2 ≤ covCells M (.DP ((2 * k + 1 : Nat) : Int)) := by
+    intro k hk; let a : Int := ((2 * k + 1 : Nat) : Int)
+    by_cases hz : covCells M (.DP a) = 0
+    · exfalso; exact no_uncov_DP_DM_end M h a 0 (Or.inl rfl) hz
+        (hDM_zero a (by dsimp [a]; omega) (by dsimp [a]; omega))
+    · rcases s36_covCells_even M (.DP a) with h0 | h2 | h4
+      · exact absurd h0 hz
+      · exact (h2 ▸ Nat.le_refl 2 : 2 ≤ covCells M (.DP a))
+      · exact (h4 ▸ (by decide : 2 ≤ 4) : 2 ≤ covCells M (.DP a))
+  -- Inject `DM₁^{even}(4..18)` into `V₂^{odd}(0..19)` and `DP₁^{odd}(1..15)` into `V₂^{even}(0..19)`!
+  let dm1_e := (List.range 8).filter (fun (k : Nat) => decide (covCells M (.DM ((2 * k + 4 : Nat) : Int)) = 2))
+  let dp1_o := (List.range 8).filter (fun (k : Nat) => decide (covCells M (.DP ((2 * k + 1 : Nat) : Int)) = 2))
+  let v2_o  := (List.range 20).filter (fun (x : Nat) => decide (x % 2 = 1) && decide (covCells M (.V (x : Int)) = 4))
+  let v2_e  := (List.range 20).filter (fun (x : Nat) => decide (x % 2 = 0) && decide (covCells M (.V (x : Int)) = 4))
+  let v2_all := (List.range 20).filter (fun (x : Nat) => decide (covCells M (.V (x : Int)) = 4))
+  let fd : Nat → Nat := fun k =>
+    if M.lineOf (((2 * k + 4 : Nat) : Int) - 1, 1) = .DM ((2 * k + 4 : Nat) : Int) then 2 * k + 3 else 2 * k + 1
+  let fp : Nat → Nat := fun k =>
+    if M.lineOf (((2 * k + 1 : Nat) : Int) + 1, 1) = .DP ((2 * k + 1 : Nat) : Int) then 2 * k + 2 else 2 * k + 4
+  have hfd_mem : ∀ k ∈ dm1_e, fd k ∈ v2_o := by
+    intro k hk
+    have hkm := List.mem_filter.mp hk
+    have hk8 : k < 8 := (List.mem_range (n := 8)).mp hkm.1
+    let b : Int := ((2 * k + 4 : Nat) : Int)
+    have hdk : covCells M (.DM b) = 2 := of_decide_eq_true hkm.2
+    have hres := dp0_dm1_parity_forces_v2 M h b
+      (fun y hy => hDP_zero (b - 2 * y) (by dsimp [b]; omega) (by dsimp [b]; omega)) hdk
+    apply List.mem_filter.mpr
+    by_cases hc : M.lineOf (b - 1, 1) = .DM b
+    · have hf : fd k = 2 * k + 3 := by change (if M.lineOf (b - 1, 1) = .DM b then _ else _) = _; exact ite_eq_left hc
+      rw [hf]; refine ⟨List.mem_range.mpr (by omega), ?_⟩
+      rcases hres with ⟨hv, _⟩ | ⟨_, h3l⟩
+      · have hcast : ((2 * k + 3 : Nat) : Int) = b - 1 := by dsimp [b]; omega
+        simp [hcast, hv]
+      · exfalso
+        -- `(b-1, 1)` and `(b-3, 3)` cannot both be on `DM(b)` when `covCells = 2` (fails `DP(b-2)`).
+        have h1s : inStrip (b - 1, 1) := by simp [inStrip]
+        let p := M.partner (b - 1, 1)
+        have hps := M.in_str (b - 1, 1) h1s
+        have hp_l : M.lineOf p = .DM b := by rw [M.sym_ln (b - 1, 1) h1s, hc]
+        have hp_eq := (onLine_iff_lineCell (.DM b) p).mp (hc ▸ M.on_part (b - 1, 1) h1s)
+        have hcnt : p = (b - 3, 3) := by
+          by_cases he : p = (b - 3, 3); · exact he
+          exfalso; rcases hps with ⟨hp0, hp4⟩
+          dsimp only [p] at hp_eq hp_l hp0 hp4
+          have hne1 : (M.partner (b - 1, 1)).2 ≠ 1 := fun hy => M.ne_self (b - 1, 1) h1s (by simpa [lineCell, hy] using hp_eq)
+          have hne3 : (M.partner (b - 1, 1)).2 ≠ 3 := fun hy => he (by simpa [lineCell, hy] using hp_eq)
+          have h3ge : 3 ≤ covCells M (.DM b) :=
+            s36_countP_ge3_of_ne (by decide : (1 : Nat) ∈ List.range 5) (by decide : (3 : Nat) ∈ List.range 5)
+              (List.mem_range.mpr (by omega) : (M.partner (b - 1, 1)).2.toNat ∈ List.range 5)
+              (by decide) (by omega) (by omega)
+              (decide_eq_true (by simpa [lineCell] using hc))
+              (decide_eq_true (by simpa [lineCell] using h3l))
+              (decide_eq_true (by rw [show (((M.partner (b - 1, 1)).2.toNat : Nat) : Int) = (M.partner (b - 1, 1)).2 by omega, ← hp_eq]; exact hp_l))
+          omega
+        have hDP2 := hDP_zero (b - 2) (by dsimp [b]; omega) (by dsimp [b]; omega)
+        rcases h.2 (.DP (b - 2)) (b - 1, 1) hDP2 h1s (by simp [onLine]; omega) (by rw [hc]; exact hdk) with
+          ⟨w, hwu, hsw, hwD, hpwL⟩
+        rw [show M.partner (b - 1, 1) = (b - 3, 3) from hcnt] at hpwL
+        have hwo := M.on_self w hsw; simp only [onLine] at hwD; rcases hsw with ⟨hw0, hw4⟩
+        cases hLw : M.lineOf w with
+        | DP a' => exact absurd hLw (s36_lineOf_ne_DP M w (b - 2) a' ⟨hw0, hw4⟩ hwD hDP2)
+        | V x' => simp only [hLw, onLine] at hwo hpwL; omega
+        | DM b' => simp only [hLw, onLine] at hwo hpwL; exact hwu (Prod.ext (by omega) (by omega))
+    · have hf : fd k = 2 * k + 1 := by change (if M.lineOf (b - 1, 1) = .DM b then _ else _) = _; exact ite_eq_right hc
+      rw [hf]; refine ⟨List.mem_range.mpr (by omega), ?_⟩
+      rcases hres with ⟨_, h1l⟩ | ⟨hv, _⟩
+      · exact absurd h1l hc
+      · have hcast : ((2 * k + 1 : Nat) : Int) = b - 3 := by dsimp [b]; omega
+        simp [hcast, hv]
+  have hfd_inj : ∀ i ∈ dm1_e, ∀ j ∈ dm1_e, fd i = fd j → i = j := by
+    intro i hi j hj hfeq
+    have hv4 : covCells M (.V ((fd i : Nat) : Int)) = 4 := by
+      have hm := (List.mem_filter.mp (hfd_mem i hi)).2
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hm; exact hm.2
+    have hinfo : ∀ k ∈ dm1_e, ∃ y : Int, (0 ≤ y ∧ y ≤ 4) ∧
+        M.lineOf (lineCell (.V ((fd k : Nat) : Int)) y) = .DM ((2 * k + 4 : Nat) : Int) := by
+      intro k hk; have hkm := List.mem_filter.mp hk
+      have hk8 : k < 8 := (List.mem_range (n := 8)).mp hkm.1
+      let b : Int := ((2 * k + 4 : Nat) : Int)
+      have hdk : covCells M (.DM b) = 2 := of_decide_eq_true hkm.2
+      have hres := dp0_dm1_parity_forces_v2 M h b
+        (fun y hy => hDP_zero (b - 2 * y) (by dsimp [b]; omega) (by dsimp [b]; omega)) hdk
+      by_cases hc : M.lineOf (b - 1, 1) = .DM b
+      · refine ⟨1, by omega, ?_⟩
+        have hf : fd k = 2 * k + 3 := by change (if M.lineOf (b - 1, 1) = .DM b then _ else _) = _; exact ite_eq_left hc
+        rw [hf, show ((2 * k + 3 : Nat) : Int) = b - 1 by dsimp [b]; omega]; exact hc
+      · rcases hres with ⟨_, h1l⟩ | ⟨_, h3l⟩
+        · exact absurd h1l hc
+        · refine ⟨3, by omega, ?_⟩
+          have hf : fd k = 2 * k + 1 := by change (if M.lineOf (b - 1, 1) = .DM b then _ else _) = _; exact ite_eq_right hc
+          rw [hf, show ((2 * k + 1 : Nat) : Int) = b - 3 by dsimp [b]; omega]; exact h3l
+    rcases hinfo i hi with ⟨yi, hyi, hli⟩
+    rcases hinfo j hj with ⟨yj, hyj, hlj⟩
+    rw [← hfeq] at hlj
+    have hyeq := s36_covCells_eq_4_unique_outside M (.V ((fd i : Nat) : Int)) hv4 hyi hyj
+      (by rw [hli]; intro hc; cases hc) (by rw [hlj]; intro hc; cases hc)
+    rw [hyeq] at hli; have hEq := hli.symm.trans hlj; injection hEq with h'; omega
+  have hfp_mem : ∀ k ∈ dp1_o, fp k ∈ v2_e := by
+    intro k hk
+    have hkm := List.mem_filter.mp hk
+    have hk8 : k < 8 := (List.mem_range (n := 8)).mp hkm.1
+    let a : Int := ((2 * k + 1 : Nat) : Int)
+    have hdk : covCells M (.DP a) = 2 := of_decide_eq_true hkm.2
+    have hres := dm0_dp1_parity_forces_v2 M h a
+      (fun y hy => hDM_zero (a + 2 * y) (by dsimp [a]; omega) (by dsimp [a]; omega)) hdk
+    apply List.mem_filter.mpr
+    by_cases hc : M.lineOf (a + 1, 1) = .DP a
+    · have hf : fp k = 2 * k + 2 := by change (if M.lineOf (a + 1, 1) = .DP a then _ else _) = _; exact ite_eq_left hc
+      rw [hf]; refine ⟨List.mem_range.mpr (by omega), ?_⟩
+      rcases hres with ⟨hv, _⟩ | ⟨_, h3l⟩
+      · have hcast : ((2 * k + 2 : Nat) : Int) = a + 1 := by dsimp [a]; omega
+        simp [hcast, hv]
+      · exfalso
+        have h1s : inStrip (a + 1, 1) := by simp [inStrip]
+        let p := M.partner (a + 1, 1)
+        have hps := M.in_str (a + 1, 1) h1s
+        have hp_l : M.lineOf p = .DP a := by rw [M.sym_ln (a + 1, 1) h1s, hc]
+        have hp_eq := (onLine_iff_lineCell (.DP a) p).mp (hc ▸ M.on_part (a + 1, 1) h1s)
+        have hcnt : p = (a + 3, 3) := by
+          by_cases he : p = (a + 3, 3); · exact he
+          exfalso; rcases hps with ⟨hp0, hp4⟩
+          dsimp only [p] at hp_eq hp_l hp0 hp4
+          have hne1 : (M.partner (a + 1, 1)).2 ≠ 1 := fun hy => M.ne_self (a + 1, 1) h1s (by simpa [lineCell, hy] using hp_eq)
+          have hne3 : (M.partner (a + 1, 1)).2 ≠ 3 := fun hy => he (by simpa [lineCell, hy] using hp_eq)
+          have h3ge : 3 ≤ covCells M (.DP a) :=
+            s36_countP_ge3_of_ne (by decide : (1 : Nat) ∈ List.range 5) (by decide : (3 : Nat) ∈ List.range 5)
+              (List.mem_range.mpr (by omega) : (M.partner (a + 1, 1)).2.toNat ∈ List.range 5)
+              (by decide) (by omega) (by omega)
+              (decide_eq_true (by simpa [lineCell] using hc))
+              (decide_eq_true (by simpa [lineCell] using h3l))
+              (decide_eq_true (by rw [show (((M.partner (a + 1, 1)).2.toNat : Nat) : Int) = (M.partner (a + 1, 1)).2 by omega, ← hp_eq]; exact hp_l))
+          omega
+        have hDM2 := hDM_zero (a + 2) (by dsimp [a]; omega) (by dsimp [a]; omega)
+        rcases h.2 (.DM (a + 2)) (a + 1, 1) hDM2 h1s (by simp [onLine]; omega) (by rw [hc]; exact hdk) with
+          ⟨w, hwu, hsw, hwM, hpwL⟩
+        rw [show M.partner (a + 1, 1) = (a + 3, 3) from hcnt] at hpwL
+        have hwo := M.on_self w hsw; simp only [onLine] at hwM; rcases hsw with ⟨hw0, hw4⟩
+        cases hLw : M.lineOf w with
+        | DM b' => exact absurd hLw (s36_lineOf_ne_DM M w (a + 2) b' ⟨hw0, hw4⟩ hwM hDM2)
+        | V x' => simp only [hLw, onLine] at hwo hpwL; omega
+        | DP a' => simp only [hLw, onLine] at hwo hpwL; exact hwu (Prod.ext (by omega) (by omega))
+    · have hf : fp k = 2 * k + 4 := by change (if M.lineOf (a + 1, 1) = .DP a then _ else _) = _; exact ite_eq_right hc
+      rw [hf]; refine ⟨List.mem_range.mpr (by omega), ?_⟩
+      rcases hres with ⟨_, h1l⟩ | ⟨hv, _⟩
+      · exact absurd h1l hc
+      · have hcast : ((2 * k + 4 : Nat) : Int) = a + 3 := by dsimp [a]; omega
+        simp [hcast, hv]
+  have hfp_inj : ∀ i ∈ dp1_o, ∀ j ∈ dp1_o, fp i = fp j → i = j := by
+    intro i hi j hj hfeq
+    have hv4 : covCells M (.V ((fp i : Nat) : Int)) = 4 := by
+      have hm := (List.mem_filter.mp (hfp_mem i hi)).2
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hm; exact hm.2
+    have hinfo : ∀ k ∈ dp1_o, ∃ y : Int, (0 ≤ y ∧ y ≤ 4) ∧
+        M.lineOf (lineCell (.V ((fp k : Nat) : Int)) y) = .DP ((2 * k + 1 : Nat) : Int) := by
+      intro k hk; have hkm := List.mem_filter.mp hk
+      have hk8 : k < 8 := (List.mem_range (n := 8)).mp hkm.1
+      let a : Int := ((2 * k + 1 : Nat) : Int)
+      have hdk : covCells M (.DP a) = 2 := of_decide_eq_true hkm.2
+      have hres := dm0_dp1_parity_forces_v2 M h a
+        (fun y hy => hDM_zero (a + 2 * y) (by dsimp [a]; omega) (by dsimp [a]; omega)) hdk
+      by_cases hc : M.lineOf (a + 1, 1) = .DP a
+      · refine ⟨1, by omega, ?_⟩
+        have hf : fp k = 2 * k + 2 := by change (if M.lineOf (a + 1, 1) = .DP a then _ else _) = _; exact ite_eq_left hc
+        rw [hf, show ((2 * k + 2 : Nat) : Int) = a + 1 by dsimp [a]; omega]; exact hc
+      · rcases hres with ⟨_, h1l⟩ | ⟨_, h3l⟩
+        · exact absurd h1l hc
+        · refine ⟨3, by omega, ?_⟩
+          have hf : fp k = 2 * k + 4 := by change (if M.lineOf (a + 1, 1) = .DP a then _ else _) = _; exact ite_eq_right hc
+          rw [hf, show ((2 * k + 4 : Nat) : Int) = a + 3 by dsimp [a]; omega]; exact h3l
+    rcases hinfo i hi with ⟨yi, hyi, hli⟩
+    rcases hinfo j hj with ⟨yj, hyj, hlj⟩
+    rw [← hfeq] at hlj
+    have hyeq := s36_covCells_eq_4_unique_outside M (.V ((fp i : Nat) : Int)) hv4 hyi hyj
+      (by rw [hli]; intro hc; cases hc) (by rw [hlj]; intro hc; cases hc)
+    rw [hyeq] at hli; have hEq := hli.symm.trans hlj; injection hEq with h'; omega
+  have hinj_le : ∀ (src dst : List Nat) (g : Nat → Nat),
+      src.Nodup → (∀ x ∈ src, g x ∈ dst) → (∀ x ∈ src, ∀ y ∈ src, g x = g y → x = y) →
+      src.length ≤ dst.length := by
+    intro src dst g hnd hmem hinj
+    have hmn : (src.map g).Nodup := by
+      induction src with
+      | nil => simp
+      | cons a as ih =>
+        rw [List.nodup_cons] at hnd; rw [List.map_cons, List.nodup_cons]
+        refine ⟨fun hm => ?_, ih hnd.2 (fun x hx => hmem x (List.mem_cons_of_mem a hx))
+          (fun x hx y hy => hinj x (List.mem_cons_of_mem a hx) y (List.mem_cons_of_mem a hy))⟩
+        rcases List.mem_map.mp hm with ⟨b, hb, he⟩
+        exact hnd.1 (by have := hinj a (List.mem_cons_self ..) b (List.mem_cons_of_mem a hb) he.symm; rwa [this])
+    have hsub : ∀ z ∈ src.map g, z ∈ dst := fun z hz => by
+      rcases List.mem_map.mp hz with ⟨x, hx, rfl⟩; exact hmem x hx
+    have hle := s36_nodup_sub_le (src.map g) dst hmn hsub
+    rwa [List.length_map] at hle
+  have h1_le := hinj_le dm1_e v2_o fd (s5_nodup_filter _ _ List.nodup_range) hfd_mem hfd_inj
+  have h2_le := hinj_le dp1_o v2_e fp (s5_nodup_filter _ _ List.nodup_range) hfp_mem hfp_inj
+  have hv_split : v2_o.length + v2_e.length = v2_all.length := by
+    dsimp [v2_o, v2_e, v2_all]
+    rw [s36_len_filter, s36_len_filter, s36_len_filter]
+    have aux : ∀ l : List Nat,
+        l.countP (fun (x : Nat) => decide (x % 2 = 1) && decide (covCells M (.V (x : Int)) = 4)) +
+        l.countP (fun (x : Nat) => decide (x % 2 = 0) && decide (covCells M (.V (x : Int)) = 4)) =
+        l.countP (fun (x : Nat) => decide (covCells M (.V (x : Int)) = 4)) := by
+      intro l; induction l with
+      | nil => simp
+      | cons a as ih =>
+        simp only [List.countP_cons]
+        by_cases h4 : covCells M (.V (a : Int)) = 4
+        · by_cases ho : a % 2 = 1
+          · simp [h4, ho]; omega
+          · have he0 : a % 2 = 0 := by omega
+            simp [h4, he0]; omega
+        · simp only [h4, decide_false, Bool.and_false, Bool.false_eq_true, ite_false, Nat.add_zero]; exact ih
+    exact aux (List.range 20)
+  have htot_inj : dm1_e.length + dp1_o.length ≤ v2_all.length := by omega
+  -- Disjoint union of `V(0..19)`, `DM(even 4..18)`, and `DP(odd 1..15)` inside `[0..19] × {0..4}` gives `≤ 100`!
+  let Lv  := (List.range 20).map (fun (x : Nat) => G3Line.V (x : Int))
+  let Ldm := (List.range 8).map (fun (k : Nat) => G3Line.DM ((2 * k + 4 : Nat) : Int))
+  let Ldp := (List.range 8).map (fun (k : Nat) => G3Line.DP ((2 * k + 1 : Nat) : Int))
+  let Ls  := Lv ++ (Ldm ++ Ldp)
+  have hLnd : Ls.Nodup := by
+    apply s36_app_nodup
+    · exact s36_map_nodup _ _ List.nodup_range (fun a b he => by injection he with h'; omega)
+    · apply s36_app_nodup
+      · exact s36_map_nodup _ _ List.nodup_range (fun a b he => by injection he with h'; omega)
+      · exact s36_map_nodup _ _ List.nodup_range (fun a b he => by injection he with h'; omega)
+      · intro x hx hm; rcases List.mem_map.mp hx with ⟨a, _, rfl⟩; rcases List.mem_map.mp hm with ⟨b, _, he⟩; cases he
+    · intro x hx hm
+      rcases List.mem_map.mp hx with ⟨a, _, rfl⟩
+      rcases List.mem_append.mp hm with h1 | h2
+      · rcases List.mem_map.mp h1 with ⟨b, _, he⟩; cases he
+      · rcases List.mem_map.mp h2 with ⟨b, _, he⟩; cases he
+  have hSub : ∀ L ∈ Ls, ∀ y : Int, 0 ≤ y ∧ y ≤ 4 → lineCell L y ∈ s36Window 20 := by
+    intro L hL y hy
+    rcases List.mem_append.mp hL with hv | hrest
+    · rcases List.mem_map.mp hv with ⟨x, hx, rfl⟩
+      have hx20 : x < 20 := (List.mem_range (n := 20)).mp hx
+      exact s36_mem_window 20 (lineCell (.V (x : Int)) y) (by simp [lineCell]; omega) (by simp [lineCell]; omega)
+    · rcases List.mem_append.mp hrest with hm | hp
+      · rcases List.mem_map.mp hm with ⟨k, hk, rfl⟩
+        have hk8 : k < 8 := (List.mem_range (n := 8)).mp hk
+        exact s36_mem_window 20 (lineCell (.DM ((2 * k + 4 : Nat) : Int)) y)
+          (by simp [lineCell]; omega) (by simp [lineCell]; omega)
+      · rcases List.mem_map.mp hp with ⟨k, hk, rfl⟩
+        have hk8 : k < 8 := (List.mem_range (n := 8)).mp hk
+        exact s36_mem_window 20 (lineCell (.DP ((2 * k + 1 : Nat) : Int)) y)
+          (by simp [lineCell]; omega) (by simp [lineCell]; omega)
+  have hle100 : (Ls.map (covCells M)).sum ≤ 100 := by
+    have := s36_disjoint_cov_le M (s36Window 20) Ls hLnd hSub
+    rwa [s36_window_len 20] at this
+  have hV_sum : (Lv.map (covCells M)).sum = 40 + 2 * v2_all.length := by
+    dsimp [Lv, v2_all]; rw [List.map_map, s36_len_filter]; simp only [Function.comp_def]
+    have hadd : ∀ l : List Nat,
+        (∀ x ∈ l, covCells M (.V (x : Int)) = 2 + if decide (covCells M (.V (x : Int)) = 4) then 2 else 0) →
+        (l.map (fun (x : Nat) => covCells M (.V (x : Int)))).sum =
+        2 * l.length + 2 * l.countP (fun (x : Nat) => decide (covCells M (.V (x : Int)) = 4)) := by
+      intro l hh; induction l with
+      | nil => simp
+      | cons a as ih =>
+        have ha := hh a (List.mem_cons_self ..); have hih := ih (fun x hx => hh x (List.mem_cons_of_mem a hx))
+        simp only [List.map_cons, List.sum_cons, List.length_cons, List.countP_cons]
+        rw [ha, hih]; cases decide (covCells M (.V (a : Int)) = 4) <;> simp <;> omega
+    have := hadd (List.range 20) (fun x hx => by
+      have hx20 : x < 20 := (List.mem_range (n := 20)).mp hx
+      have hp := hV_pos (x : Int) ⟨by omega, by omega⟩
+      rcases s36_covCells_even M (.V (x : Int)) with h0 | h2 | h4
+      · omega
+      · rw [h2]; decide
+      · rw [h4]; decide)
+    rw [List.length_range] at this; exact this
+  have hDM_sum : (Ldm.map (covCells M)).sum = 32 - 2 * dm1_e.length := by
+    dsimp [Ldm, dm1_e]; rw [List.map_map, s36_len_filter]; simp only [Function.comp_def]
+    have hadd : ∀ l : List Nat,
+        (∀ k ∈ l, covCells M (.DM ((2 * k + 4 : Nat) : Int)) +
+          (if decide (covCells M (.DM ((2 * k + 4 : Nat) : Int)) = 2) then 2 else 0) = 4) →
+        (l.map (fun (k : Nat) => covCells M (.DM ((2 * k + 4 : Nat) : Int)))).sum +
+        2 * l.countP (fun (k : Nat) => decide (covCells M (.DM ((2 * k + 4 : Nat) : Int)) = 2)) = 4 * l.length := by
+      intro l hh; induction l with
+      | nil => simp
+      | cons a as ih =>
+        have ha := hh a (List.mem_cons_self ..); have hih := ih (fun x hx => hh x (List.mem_cons_of_mem a hx))
+        simp only [List.map_cons, List.sum_cons, List.length_cons, List.countP_cons]
+        cases hc : decide (covCells M (.DM ((2 * a + 4 : Nat) : Int)) = 2)
+        · simp only [hc, Bool.false_eq_true, ite_false, Nat.add_zero] at ha ⊢; omega
+        · simp only [hc, ite_true] at ha ⊢; omega
+    have := hadd (List.range 8) (fun k hk => by
+      have hk8 : k < 8 := (List.mem_range (n := 8)).mp hk
+      have hp := hDM_pos k hk8
+      rcases s36_covCells_even M (.DM ((2 * k + 4 : Nat) : Int)) with h0 | h2 | h4
+      · omega
+      · rw [h2]; decide
+      · rw [h4]; decide)
+    rw [List.length_range] at this
+    have heq_f : ∀ k : Nat, ((2 * k + 4 : Nat) : Int) = 2 * (k : Int) + 4 := fun k => by omega
+    simp only [heq_f] at this; omega
+  have hDP_sum : (Ldp.map (covCells M)).sum = 32 - 2 * dp1_o.length := by
+    dsimp [Ldp, dp1_o]; rw [List.map_map, s36_len_filter]; simp only [Function.comp_def]
+    have hadd : ∀ l : List Nat,
+        (∀ k ∈ l, covCells M (.DP ((2 * k + 1 : Nat) : Int)) +
+          (if decide (covCells M (.DP ((2 * k + 1 : Nat) : Int)) = 2) then 2 else 0) = 4) →
+        (l.map (fun (k : Nat) => covCells M (.DP ((2 * k + 1 : Nat) : Int)))).sum +
+        2 * l.countP (fun (k : Nat) => decide (covCells M (.DP ((2 * k + 1 : Nat) : Int)) = 2)) = 4 * l.length := by
+      intro l hh; induction l with
+      | nil => simp
+      | cons a as ih =>
+        have ha := hh a (List.mem_cons_self ..); have hih := ih (fun x hx => hh x (List.mem_cons_of_mem a hx))
+        simp only [List.map_cons, List.sum_cons, List.length_cons, List.countP_cons]
+        cases hc : decide (covCells M (.DP ((2 * a + 1 : Nat) : Int)) = 2)
+        · simp only [hc, Bool.false_eq_true, ite_false, Nat.add_zero] at ha ⊢; omega
+        · simp only [hc, ite_true] at ha ⊢; omega
+    have := hadd (List.range 8) (fun k hk => by
+      have hk8 : k < 8 := (List.mem_range (n := 8)).mp hk
+      have hp := hDP_pos k hk8
+      rcases s36_covCells_even M (.DP ((2 * k + 1 : Nat) : Int)) with h0 | h2 | h4
+      · omega
+      · rw [h2]; decide
+      · rw [h4]; decide)
+    rw [List.length_range] at this
+    have heq_f : ∀ k : Nat, ((2 * k + 1 : Nat) : Int) = 2 * (k : Int) + 1 := fun k => by omega
+    simp only [heq_f] at this; omega
+  have hsum_eq : (Ls.map (covCells M)).sum =
+      (Lv.map (covCells M)).sum + ((Ldm.map (covCells M)).sum + (Ldp.map (covCells M)).sum) := by
+    dsimp [Ls]; simp [List.map_append, List.sum_append]
+  rw [hsum_eq, hV_sum, hDM_sum, hDP_sum] at hle100
+  omega
+
 end Strip5Theory
 end Wuziqi
