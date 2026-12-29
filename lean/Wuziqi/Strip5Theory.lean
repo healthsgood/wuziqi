@@ -2739,7 +2739,7 @@ Pure zero-search structural theorems:
    loses in 7–8 moves.
 4. **Universal `5/6` single-covered pairing pigeonhole** (`cross_line_unique_target`): for any line `U`,
    any `u ∈ U`, and any partner `pu ∉ U`, `pu` can lie on a cross-line to at most ONE other `b ∈ U \ {u}`,
-   so `∑_{b ∈ U} cross(b) ≤ 5 < 10`, forcing some `b ∈ U` with `cross(b) ≤ 1` (`3+3+1` double-4).
+   so `∑_{b ∈ U} cross(b) ≤ 5` (see §33 for the exact `cross = 0` impossibility proofs!).
 5. **Universal `S_∞` live-line lower bound** (`SM_live_lines_ge`): against ANY Breaker strategy on
    `G_3(5)`, playing `M` distinct stones of `S_∞` leaves `≥ M` live `b = 1` lines.
 6. **Diagonal subgame `D⁺ ∪ D⁻` exact `c = 2` Erdős–Selfridge step** (`deltaPhi_diag_c2_nonpos`):
@@ -2947,8 +2947,9 @@ theorem counterexample_tau_pure_8 :
 /-- **Universal `5/6` single-covered pairing cross-edge uniqueness lemma**:
     For any line `U`, any `u ∈ U`, and any partner `pu ∉ U`, there is AT MOST ONE other cell
     `b ∈ U \ {u}` such that `pu` shares a line `L` with `b` (not containing `u`).
-    Summing over all 5 cells `u ∈ U` yields `∑_{b ∈ U} cross(b) ≤ 5 < 10`, so by pigeonhole some
-    `b ∈ U` satisfies `cross(b) ≤ 1` (enabling a `3+3+1` double-4 in any singly-covered pairing). -/
+    Summing over all 5 cells `u ∈ U` yields `∑_{b ∈ U} cross(b) ≤ 5`. (Note: a single cross-pair
+    `{u₁, m₁}` lets White kill `U` on `m₁` and `L(b)` on `u₁`, so a `3+3+1` double-4 requires
+    `cross(b) = 0`; see §33 below for the exact `cross = 0` impossibility theorems for all `U`!) -/
 theorem cross_line_unique_target (U Lu L₁ L₂ : G3Line) (u pu b₁ b₂ : Cell)
     (hu : onLine u U) (hpu : ¬ onLine pu U)
     (huLu : onLine u Lu) (hpLu : onLine pu Lu)
@@ -2990,6 +2991,361 @@ theorem deltaPhi_diag_c2_nonpos (d₁ d₂ a₁ a₂ : Nat)
   rcases h1' with rfl | rfl | rfl | rfl | rfl <;>
   rcases h2' with rfl | rfl | rfl | rfl | rfl <;>
   simp_all
+
+/-! ## 33. Exact `cross = 0` Impossibility of Single-Covered Pairings on `G_3(5)` & `ASYMM_C`/`ASYMM_P2` Kills
+
+Zero-search, non-periodic, unbounded theorems (no strip length `L` restriction!):
+1. On ANY vertical `V(x)`:
+   - **`no_cross_ge1_V_odd`** + **`no_cross_ge1_V_odd_parity`**: NO pairing can avoid `cross(b) = 0`
+     on both `y = 1` and `y = 3` (even if `{0, 2, 4}` are doubly-covered!).
+   - **`no_cross_ge1_V_even`** + **`no_cross_ge1_V_even_parity`**: NO pairing can avoid `cross(b) = 0`
+     on all of `{0, 2, 4}` (even if `{1, 3}` are doubly-covered!).
+   - Hence EVERY uncovered `V(x)` avoiding 7-move `3+3+1` kills requires `n_D(V(x)) ≥ 2`.
+2. On ANY diagonal `DP(a)` (and symmetrically `DM(b)` via `y ↦ 4 - y`):
+   - **`no_cross_ge1_DP_no2`** / **`no_cross_ge1_DM_no2`**: NO pairing can avoid `cross(b) = 0` on
+     `{0, 1, 3, 4}` (covering both `n_D = 0` and `y = 2 ∈ 𝒟`!).
+   - In particular, NO `d = 0` pairing (e.g., ANY `5/6` pairing on `G_3(5)`) can avoid 7-move
+     `3+3+1` double-4 kills on ANY uncovered line!
+3. **`gadget_5m_D1D1V1`**: 5-move remote `[D1, D1, V1]` decoy gadget (`sc = 4, es_all = 6, max b = 1`).
+4. **`counterexample_ASYMM_C_S16_blackWin`** (`mm = 0/15`) & **`counterexample_ASYMM_P2_S16_blackWin`**
+   (`mm = 0/12`): exact `4+[3,3]` unstoppable kills from `S_16` on unbounded `ℤ × {0..4}`. -/
+
+theorem v_cross_eq {x y yb : Int} {p : Cell} {Lu Lb : G3Line}
+    (hne : y ≠ yb) (hLu : Lu ≠ .V x) (hLb : Lb ≠ .V x)
+    (ou : onLine (x, y) Lu) (opu : onLine p Lu)
+    (ob : onLine (x, yb) Lb) (opb : onLine p Lb) :
+    yb = 2 * p.2 - y ∧ p.2 ≠ y ∧
+    ((Lu = .DP (x - y) ∧ Lb = .DM (x + yb)) ∨ (Lu = .DM (x + y) ∧ Lb = .DP (x - yb))) := by
+  cases Lu <;> cases Lb <;> simp only [onLine] at ou opu ob opb
+  all_goals first
+    | (exfalso; apply hLu; congr 1; omega)
+    | (exfalso; apply hLb; congr 1; omega)
+    | exact ⟨by omega, by omega, Or.inl ⟨by congr 1; omega, by congr 1; omega⟩⟩
+    | exact ⟨by omega, by omega, Or.inr ⟨by congr 1; omega, by congr 1; omega⟩⟩
+    | omega
+
+theorem no_cross_ge1_V_odd_parity (x y yb : Int) (p : Cell) (Lu Lb : G3Line)
+    (hy : y = 0 ∨ y = 2 ∨ y = 4) (hyb : yb = 1 ∨ yb = 3)
+    (hLu : Lu ≠ .V x) (hLb : Lb ≠ .V x)
+    (ou : onLine (x, y) Lu) (opu : onLine p Lu)
+    (ob : onLine (x, yb) Lb) (opb : onLine p Lb) : False := by
+  have h := (v_cross_eq (by omega) hLu hLb ou opu ob opb).1
+  omega
+
+theorem no_cross_ge1_V_even_parity (x y yb : Int) (p : Cell) (Lu Lb : G3Line)
+    (hy : y = 1 ∨ y = 3) (hyb : yb = 0 ∨ yb = 2 ∨ yb = 4)
+    (hLu : Lu ≠ .V x) (hLb : Lb ≠ .V x)
+    (ou : onLine (x, y) Lu) (opu : onLine p Lu)
+    (ob : onLine (x, yb) Lb) (opb : onLine p Lb) : False := by
+  have h := (v_cross_eq (by omega) hLu hLb ou opu ob opb).1
+  omega
+
+/-- No two distinct partners `p₁, p₃` off `V(x)` can mutually cross-hit `L₁, L₃`. -/
+theorem no_cross_ge1_V_odd (x : Int) (p₁ p₃ : Cell) (L₁ L₃ : G3Line)
+    (hp1 : inStrip p₁) (hp3 : inStrip p₃) (hd : p₁ ≠ p₃)
+    (hL1 : L₁ ≠ .V x) (hL3 : L₃ ≠ .V x)
+    (o1 : onLine (x, 1) L₁) (op1 : onLine p₁ L₁)
+    (o3 : onLine (x, 3) L₃) (op3 : onLine p₃ L₃)
+    (c13 : onLine p₁ L₃) (c31 : onLine p₃ L₁) : False := by
+  rcases hp1 with ⟨_, _⟩; rcases hp3 with ⟨_, _⟩
+  cases L₁ <;> cases L₃ <;> simp only [onLine] at o1 op1 o3 op3 c13 c31
+  all_goals first
+    | (exfalso; apply hL1; congr 1; omega)
+    | (exfalso; apply hL3; congr 1; omega)
+    | exact hd (Prod.ext (by omega) (by omega))
+    | omega
+
+/-- No three distinct partners `p₀, p₂, p₄` off `V(x)` can ensure every `b ∈ {0, 2, 4}` is
+    cross-hit by some `u ∈ {0, 2, 4} \ {b}`. -/
+theorem no_cross_ge1_V_even (x : Int) (p₀ p₂ p₄ : Cell) (L₀ L₂ L₄ : G3Line)
+    (hp0 : inStrip p₀) (hp2 : inStrip p₂) (hp4 : inStrip p₄)
+    (_h02 : p₀ ≠ p₂) (_h04 : p₀ ≠ p₄) (_h24 : p₂ ≠ p₄)
+    (hL0 : L₀ ≠ .V x) (hL2 : L₂ ≠ .V x) (hL4 : L₄ ≠ .V x)
+    (o0 : onLine (x, 0) L₀) (op0 : onLine p₀ L₀)
+    (o2 : onLine (x, 2) L₂) (op2 : onLine p₂ L₂)
+    (o4 : onLine (x, 4) L₄) (op4 : onLine p₄ L₄)
+    (c0 : onLine p₂ L₀ ∨ onLine p₄ L₀)
+    (c2 : onLine p₀ L₂ ∨ onLine p₄ L₂)
+    (c4 : onLine p₀ L₄ ∨ onLine p₂ L₄) : False := by
+  rcases hp0 with ⟨_, _⟩; rcases hp2 with ⟨_, _⟩; rcases hp4 with ⟨_, _⟩
+  cases L₀ <;> cases L₂ <;> cases L₄ <;> simp only [onLine] at o0 op0 o2 op2 o4 op4 c0 c2 c4
+  all_goals first
+    | (exfalso; apply hL0; congr 1; omega)
+    | (exfalso; apply hL2; congr 1; omega)
+    | (exfalso; apply hL4; congr 1; omega)
+    | (rcases c0 with h | h <;> rcases c2 with g | g <;> rcases c4 with k | k <;>
+       first | exact _h02 (Prod.ext (by omega) (by omega))
+             | exact _h04 (Prod.ext (by omega) (by omega))
+             | exact _h24 (Prod.ext (by omega) (by omega))
+             | omega)
+
+/-- Helper classifying cross-edges on `DP(a)`: `L_u, L_b ≠ DP(a)` meeting `p` must be opposite
+    (`V` vs `DM`), pinning `p` uniquely. -/
+theorem dp_cross_eq {a y yb : Int} {p : Cell} {Lu Lb : G3Line}
+    (hne : y ≠ yb) (hLu : Lu ≠ .DP a) (hLb : Lb ≠ .DP a)
+    (ou : onLine (a + y, y) Lu) (opu : onLine p Lu)
+    (ob : onLine (a + yb, yb) Lb) (opb : onLine p Lb) :
+    (Lu = .V (a + y) ∧ Lb = .DM (a + 2 * yb) ∧ p = (a + y, 2 * yb - y)) ∨
+    (Lu = .DM (a + 2 * y) ∧ Lb = .V (a + yb) ∧ p = (a + yb, 2 * y - yb)) := by
+  cases Lu <;> cases Lb <;> simp only [onLine] at ou opu ob opb
+  all_goals first
+    | (exfalso; apply hLu; congr 1; omega)
+    | (exfalso; apply hLb; congr 1; omega)
+    | exact Or.inl ⟨by congr 1; omega, by congr 1; omega, Prod.ext (by omega) (by omega)⟩
+    | exact Or.inr ⟨by congr 1; omega, by congr 1; omega, Prod.ext (by omega) (by omega)⟩
+    | omega
+
+/-- **No pairing on `G_3(5)` can avoid `cross = 0` on all of `{0, 1, 3, 4}` of any uncovered `DP(a)`**
+    (covers both `n_D = 0` AND `y = 2 ∈ 𝒟`, zero periodicity, no length restriction!). -/
+theorem no_cross_ge1_DP_no2 (a : Int) (p₀ p₁ p₂ p₃ p₄ : Cell) (L₀ L₁ L₂ L₃ L₄ : G3Line)
+    (s0 : inStrip p₀) (s1 : inStrip p₁) (s2 : inStrip p₂) (s3 : inStrip p₃) (s4 : inStrip p₄)
+    (_n0 : ¬ onLine p₀ (.DP a)) (_n1 : ¬ onLine p₁ (.DP a)) (_n2 : ¬ onLine p₂ (.DP a))
+    (_n3 : ¬ onLine p₃ (.DP a)) (_n4 : ¬ onLine p₄ (.DP a))
+    (d01 : p₀ ≠ p₁) (_d02 : p₀ ≠ p₂) (_d03 : p₀ ≠ p₃) (_d04 : p₀ ≠ p₄)
+    (_d12 : p₁ ≠ p₂) (_d13 : p₁ ≠ p₃) (_d14 : p₁ ≠ p₄)
+    (_d23 : p₂ ≠ p₃) (_d24 : p₂ ≠ p₄) (d34 : p₃ ≠ p₄)
+    (hL0 : L₀ ≠ .DP a) (hL1 : L₁ ≠ .DP a) (hL2 : L₂ ≠ .DP a) (hL3 : L₃ ≠ .DP a) (hL4 : L₄ ≠ .DP a)
+    (o0 : onLine (a, 0) L₀) (op0 : onLine p₀ L₀)
+    (o1 : onLine (a + 1, 1) L₁) (op1 : onLine p₁ L₁)
+    (o2 : onLine (a + 2, 2) L₂) (op2 : onLine p₂ L₂)
+    (o3 : onLine (a + 3, 3) L₃) (op3 : onLine p₃ L₃)
+    (o4 : onLine (a + 4, 4) L₄) (op4 : onLine p₄ L₄)
+    (c0 : onLine p₁ L₀ ∨ onLine p₂ L₀ ∨ onLine p₃ L₀ ∨ onLine p₄ L₀)
+    (c1 : onLine p₀ L₁ ∨ onLine p₂ L₁ ∨ onLine p₃ L₁ ∨ onLine p₄ L₁)
+    (c3 : onLine p₀ L₃ ∨ onLine p₁ L₃ ∨ onLine p₂ L₃ ∨ onLine p₄ L₃)
+    (c4 : onLine p₀ L₄ ∨ onLine p₁ L₄ ∨ onLine p₂ L₄ ∨ onLine p₃ L₄) : False := by
+  have dp_dm : ∀ (u b : Int) (pu : Cell) (Lu : G3Line),
+      u ≠ b → inStrip pu → Lu ≠ .DP a →
+      onLine (a + u, u) Lu → onLine pu Lu → onLine pu (.DM (a + 2 * b)) →
+      Lu = .V (a + u) ∧ pu = (a + u, 2 * b - u) ∧ 0 ≤ 2 * b - u ∧ 2 * b - u ≤ 4 := by
+    intro u b pu Lu hne ⟨hpy0, hpy4⟩ hLu ou opu hhit
+    rcases dp_cross_eq (a := a) (y := u) (yb := b) hne hLu (by intro he; cases he) ou opu
+      (by simp [onLine]; omega) hhit with ⟨e1, _, e2⟩ | ⟨_, he, _⟩
+    · exact ⟨e1, e2, by rw [e2] at hpy0; dsimp at hpy0; omega, by rw [e2] at hpy4; dsimp at hpy4; omega⟩
+    · cases he
+  have dp_v : ∀ (u b : Int) (pu : Cell) (Lu : G3Line),
+      u ≠ b → inStrip pu → Lu ≠ .DP a →
+      onLine (a + u, u) Lu → onLine pu Lu → onLine pu (.V (a + b)) →
+      Lu = .DM (a + 2 * u) ∧ pu = (a + b, 2 * u - b) ∧ 0 ≤ 2 * u - b ∧ 2 * u - b ≤ 4 := by
+    intro u b pu Lu hne ⟨hpy0, hpy4⟩ hLu ou opu hhit
+    rcases dp_cross_eq (a := a) (y := u) (yb := b) hne hLu (by intro he; cases he) ou opu
+      (by simp [onLine]) hhit with ⟨_, he, _⟩ | ⟨e1, _, e2⟩
+    · cases he
+    · exact ⟨e1, e2, by rw [e2] at hpy0; dsimp at hpy0; omega, by rw [e2] at hpy4; dsimp at hpy4; omega⟩
+  have o0' : onLine (a + 0, 0) L₀ := by simpa using o0
+  have hL0V : L₀ = .V a := by
+    cases eL0 : L₀ with
+    | V x => rw [eL0] at o0; simp only [onLine] at o0; congr 1; omega
+    | DP k => rw [eL0] at o0; simp only [onLine] at o0; exfalso; apply hL0; rw [eL0]; congr 1; omega
+    | DM k =>
+      have hk : k = a + 2 * 0 := by rw [eL0] at o0; simp only [onLine] at o0; omega
+      rw [eL0, hk] at c0
+      rcases c0 with h | h | h | h
+      · have := dp_dm 1 0 p₁ L₁ (by omega) s1 hL1 o1 op1 h; omega
+      · have := dp_dm 2 0 p₂ L₂ (by omega) s2 hL2 o2 op2 h; omega
+      · have := dp_dm 3 0 p₃ L₃ (by omega) s3 hL3 o3 op3 h; omega
+      · have := dp_dm 4 0 p₄ L₄ (by omega) s4 hL4 o4 op4 h; omega
+  have hL4V : L₄ = .V (a + 4) := by
+    cases eL4 : L₄ with
+    | V x => rw [eL4] at o4; simp only [onLine] at o4; congr 1; omega
+    | DP k => rw [eL4] at o4; simp only [onLine] at o4; exfalso; apply hL4; rw [eL4]; congr 1; omega
+    | DM k =>
+      have hk : k = a + 2 * 4 := by rw [eL4] at o4; simp only [onLine] at o4; omega
+      rw [eL4, hk] at c4
+      rcases c4 with h | h | h | h
+      · have := dp_dm 0 4 p₀ L₀ (by omega) s0 hL0 o0' op0 h; omega
+      · have := dp_dm 1 4 p₁ L₁ (by omega) s1 hL1 o1 op1 h; omega
+      · have := dp_dm 2 4 p₂ L₂ (by omega) s2 hL2 o2 op2 h; omega
+      · have := dp_dm 3 4 p₃ L₃ (by omega) s3 hL3 o3 op3 h; omega
+  have hc0' : (L₁ = .DM (a + 2) ∧ p₁ = (a, 2)) ∨ (L₂ = .DM (a + 4) ∧ p₂ = (a, 4)) := by
+    have c0' : onLine p₁ (.V (a + 0)) ∨ onLine p₂ (.V (a + 0)) ∨ onLine p₃ (.V (a + 0)) ∨ onLine p₄ (.V (a + 0)) := by
+      simpa [hL0V] using c0
+    rcases c0' with h | h | h | h
+    · left; rcases dp_v 1 0 p₁ L₁ (by omega) s1 hL1 o1 op1 h with ⟨e1, e2, _, _⟩
+      exact ⟨by rw [e1]; exact congrArg G3Line.DM (by omega), by rw [e2]; exact Prod.ext (by omega) (by omega)⟩
+    · right; rcases dp_v 2 0 p₂ L₂ (by omega) s2 hL2 o2 op2 h with ⟨e1, e2, _, _⟩
+      exact ⟨by rw [e1]; exact congrArg G3Line.DM (by omega), by rw [e2]; exact Prod.ext (by omega) (by omega)⟩
+    · have := dp_v 3 0 p₃ L₃ (by omega) s3 hL3 o3 op3 h; omega
+    · have := dp_v 4 0 p₄ L₄ (by omega) s4 hL4 o4 op4 h; omega
+  have hc4' : (L₂ = .DM (a + 4) ∧ p₂ = (a + 4, 0)) ∨ (L₃ = .DM (a + 6) ∧ p₃ = (a + 4, 2)) := by
+    rw [hL4V] at c4
+    rcases c4 with h | h | h | h
+    · have := dp_v 0 4 p₀ L₀ (by omega) s0 hL0 o0' op0 h; omega
+    · have := dp_v 1 4 p₁ L₁ (by omega) s1 hL1 o1 op1 h; omega
+    · left; rcases dp_v 2 4 p₂ L₂ (by omega) s2 hL2 o2 op2 h with ⟨e1, e2, _, _⟩
+      exact ⟨by rw [e1]; exact congrArg G3Line.DM (by omega), by rw [e2]; exact Prod.ext (by omega) (by omega)⟩
+    · right; rcases dp_v 3 4 p₃ L₃ (by omega) s3 hL3 o3 op3 h with ⟨e1, e2, _, _⟩
+      exact ⟨by rw [e1]; exact congrArg G3Line.DM (by omega), by rw [e2]; exact Prod.ext (by omega) (by omega)⟩
+  rcases hc0' with ⟨eL1, ep1⟩ | ⟨eL2a, ep2a⟩ <;> rcases hc4' with ⟨eL2b, ep2b⟩ | ⟨eL3, ep3⟩
+  · have c1' : onLine p₀ (.DM (a + 2 * 1)) ∨ onLine p₂ (.DM (a + 2 * 1)) ∨ onLine p₃ (.DM (a + 2 * 1)) ∨ onLine p₄ (.DM (a + 2 * 1)) := by
+      rw [eL1] at c1; simpa [show a + 2 * 1 = a + 2 by omega] using c1
+    rcases c1' with h | h | h | h
+    · rcases dp_dm 0 1 p₀ L₀ (by omega) s0 hL0 o0' op0 h with ⟨_, e2, _, _⟩
+      exact d01 (by rw [e2, ep1]; ext <;> omega)
+    · rcases dp_dm 2 1 p₂ L₂ (by omega) s2 hL2 o2 op2 h with ⟨e1, _, _, _⟩
+      rw [eL2b] at e1; cases e1
+    · have := dp_dm 3 1 p₃ L₃ (by omega) s3 hL3 o3 op3 h; omega
+    · have := dp_dm 4 1 p₄ L₄ (by omega) s4 hL4 o4 op4 h; omega
+  · have c1' : onLine p₀ (.DM (a + 2 * 1)) ∨ onLine p₂ (.DM (a + 2 * 1)) ∨ onLine p₃ (.DM (a + 2 * 1)) ∨ onLine p₄ (.DM (a + 2 * 1)) := by
+      rw [eL1] at c1; simpa [show a + 2 * 1 = a + 2 by omega] using c1
+    have hp2_0 : p₂ = (a + 2, 0) := by
+      rcases c1' with h | h | h | h
+      · rcases dp_dm 0 1 p₀ L₀ (by omega) s0 hL0 o0' op0 h with ⟨_, e2, _, _⟩
+        exact absurd (by rw [e2, ep1]; ext <;> omega) d01
+      · rcases dp_dm 2 1 p₂ L₂ (by omega) s2 hL2 o2 op2 h with ⟨_, e2, _, _⟩
+        rw [e2]; ext <;> omega
+      · rcases dp_dm 3 1 p₃ L₃ (by omega) s3 hL3 o3 op3 h with ⟨e1, _, _, _⟩
+        rw [eL3] at e1; cases e1
+      · have := dp_dm 4 1 p₄ L₄ (by omega) s4 hL4 o4 op4 h; omega
+    have c3' : onLine p₀ (.DM (a + 2 * 3)) ∨ onLine p₁ (.DM (a + 2 * 3)) ∨ onLine p₂ (.DM (a + 2 * 3)) ∨ onLine p₄ (.DM (a + 2 * 3)) := by
+      rw [eL3] at c3; simpa [show a + 2 * 3 = a + 6 by omega] using c3
+    rcases c3' with h | h | h | h
+    · have := dp_dm 0 3 p₀ L₀ (by omega) s0 hL0 o0' op0 h; omega
+    · rcases dp_dm 1 3 p₁ L₁ (by omega) s1 hL1 o1 op1 h with ⟨e1, _, _, _⟩
+      rw [eL1] at e1; cases e1
+    · rcases dp_dm 2 3 p₂ L₂ (by omega) s2 hL2 o2 op2 h with ⟨_, e2, _, _⟩
+      rw [hp2_0] at e2; injection e2 with _ hy; omega
+    · rcases dp_dm 4 3 p₄ L₄ (by omega) s4 hL4 o4 op4 h with ⟨_, e2, _, _⟩
+      exact d34 (by rw [ep3, e2]; ext <;> omega)
+  · rw [ep2a] at ep2b; injection ep2b with hx _; omega
+  · have c3' : onLine p₀ (.DM (a + 2 * 3)) ∨ onLine p₁ (.DM (a + 2 * 3)) ∨ onLine p₂ (.DM (a + 2 * 3)) ∨ onLine p₄ (.DM (a + 2 * 3)) := by
+      rw [eL3] at c3; simpa [show a + 2 * 3 = a + 6 by omega] using c3
+    rcases c3' with h | h | h | h
+    · have := dp_dm 0 3 p₀ L₀ (by omega) s0 hL0 o0' op0 h; omega
+    · have := dp_dm 1 3 p₁ L₁ (by omega) s1 hL1 o1 op1 h; omega
+    · rcases dp_dm 2 3 p₂ L₂ (by omega) s2 hL2 o2 op2 h with ⟨e1, _, _, _⟩
+      rw [eL2a] at e1; cases e1
+    · rcases dp_dm 4 3 p₄ L₄ (by omega) s4 hL4 o4 op4 h with ⟨_, e2, _, _⟩
+      exact d34 (by rw [ep3, e2]; ext <;> omega)
+
+/-- Exact `y ↦ 4 - y` mirror: NO pairing on `G_3(5)` can avoid `cross = 0` on all of
+    `{0, 1, 3, 4}` of any uncovered `DM(b)` (covers both `n_D = 0` and `y = 2 ∈ 𝒟`). -/
+theorem no_cross_ge1_DM_no2 (b : Int) (p₀ p₁ p₂ p₃ p₄ : Cell) (L₀ L₁ L₂ L₃ L₄ : G3Line)
+    (s0 : inStrip p₀) (s1 : inStrip p₁) (s2 : inStrip p₂) (s3 : inStrip p₃) (s4 : inStrip p₄)
+    (n0 : ¬ onLine p₀ (.DM b)) (n1 : ¬ onLine p₁ (.DM b)) (n2 : ¬ onLine p₂ (.DM b))
+    (n3 : ¬ onLine p₃ (.DM b)) (n4 : ¬ onLine p₄ (.DM b))
+    (d01 : p₀ ≠ p₁) (d02 : p₀ ≠ p₂) (d03 : p₀ ≠ p₃) (d04 : p₀ ≠ p₄)
+    (d12 : p₁ ≠ p₂) (d13 : p₁ ≠ p₃) (d14 : p₁ ≠ p₄)
+    (d23 : p₂ ≠ p₃) (d24 : p₂ ≠ p₄) (d34 : p₃ ≠ p₄)
+    (hL0 : L₀ ≠ .DM b) (hL1 : L₁ ≠ .DM b) (hL2 : L₂ ≠ .DM b) (hL3 : L₃ ≠ .DM b) (hL4 : L₄ ≠ .DM b)
+    (o0 : onLine (b, 0) L₀) (op0 : onLine p₀ L₀)
+    (o1 : onLine (b - 1, 1) L₁) (op1 : onLine p₁ L₁)
+    (o2 : onLine (b - 2, 2) L₂) (op2 : onLine p₂ L₂)
+    (o3 : onLine (b - 3, 3) L₃) (op3 : onLine p₃ L₃)
+    (o4 : onLine (b - 4, 4) L₄) (op4 : onLine p₄ L₄)
+    (c0 : onLine p₁ L₀ ∨ onLine p₂ L₀ ∨ onLine p₃ L₀ ∨ onLine p₄ L₀)
+    (c1 : onLine p₀ L₁ ∨ onLine p₂ L₁ ∨ onLine p₃ L₁ ∨ onLine p₄ L₁)
+    (c3 : onLine p₀ L₃ ∨ onLine p₁ L₃ ∨ onLine p₂ L₃ ∨ onLine p₄ L₃)
+    (c4 : onLine p₀ L₄ ∨ onLine p₁ L₄ ∨ onLine p₂ L₄ ∨ onLine p₃ L₄) : False := by
+  let fl (p : Cell) : Cell := (p.1, 4 - p.2)
+  let fL : G3Line → G3Line
+    | .V x  => .V x
+    | .DP a => .DM (a + 4)
+    | .DM c => .DP (c - 4)
+  have hfl_inj : ∀ {p q : Cell}, p ≠ q → fl p ≠ fl q := by
+    intro p q h e; apply h; rcases p with ⟨px, py⟩; rcases q with ⟨qx, qy⟩
+    simp only [fl, Prod.mk.injEq] at e; ext <;> omega
+  have hfl_on : ∀ p l, onLine p l → onLine (fl p) (fL l) := by
+    intro p l h; cases l <;> simp only [fl, fL, onLine] at h ⊢ <;> omega
+  have hfl_not : ∀ p l, ¬ onLine p l → ¬ onLine (fl p) (fL l) := by
+    intro p l h e; apply h; cases l <;> simp only [fl, fL, onLine] at e ⊢ <;> omega
+  have hfl_st : ∀ p, inStrip p → inStrip (fl p) := fun p ⟨h1, h2⟩ => ⟨by simp [fl]; omega, by simp [fl]; omega⟩
+  have hL_ne : ∀ l, l ≠ .DM b → fL l ≠ .DP (b - 4) := by
+    intro l h e; apply h
+    cases l with
+    | V _ => cases e
+    | DP _ => cases e
+    | DM c => simp only [fL] at e; injection e with h'; congr 1; omega
+  exact no_cross_ge1_DP_no2 (b - 4) (fl p₄) (fl p₃) (fl p₂) (fl p₁) (fl p₀)
+    (fL L₄) (fL L₃) (fL L₂) (fL L₁) (fL L₀)
+    (hfl_st _ s4) (hfl_st _ s3) (hfl_st _ s2) (hfl_st _ s1) (hfl_st _ s0)
+    (hfl_not _ _ n4) (hfl_not _ _ n3) (hfl_not _ _ n2) (hfl_not _ _ n1) (hfl_not _ _ n0)
+    (hfl_inj d34.symm) (hfl_inj d24.symm) (hfl_inj d14.symm) (hfl_inj d04.symm)
+    (hfl_inj d23.symm) (hfl_inj d13.symm) (hfl_inj d03.symm)
+    (hfl_inj d12.symm) (hfl_inj d02.symm) (hfl_inj d01.symm)
+    (hL_ne _ hL4) (hL_ne _ hL3) (hL_ne _ hL2) (hL_ne _ hL1) (hL_ne _ hL0)
+    (by have := hfl_on _ _ o4; rwa [show fl (b - 4, 4) = (b - 4, 0) by simp [fl]] at this) (hfl_on _ _ op4)
+    (by have := hfl_on _ _ o3; rwa [show fl (b - 3, 3) = (b - 4 + 1, 1) by ext <;> simp [fl] <;> omega] at this) (hfl_on _ _ op3)
+    (by have := hfl_on _ _ o2; rwa [show fl (b - 2, 2) = (b - 4 + 2, 2) by ext <;> simp [fl] <;> omega] at this) (hfl_on _ _ op2)
+    (by have := hfl_on _ _ o1; rwa [show fl (b - 1, 1) = (b - 4 + 3, 3) by ext <;> simp [fl] <;> omega] at this) (hfl_on _ _ op1)
+    (by have := hfl_on _ _ o0; rwa [show fl (b, 0) = (b - 4 + 4, 4) by ext <;> simp [fl] <;> omega] at this) (hfl_on _ _ op0)
+    (by rcases c4 with h|h|h|h
+        · exact Or.inr (Or.inr (Or.inr (hfl_on _ _ h)))
+        · exact Or.inr (Or.inr (Or.inl (hfl_on _ _ h)))
+        · exact Or.inr (Or.inl (hfl_on _ _ h))
+        · exact Or.inl (hfl_on _ _ h))
+    (by rcases c3 with h|h|h|h
+        · exact Or.inr (Or.inr (Or.inr (hfl_on _ _ h)))
+        · exact Or.inr (Or.inr (Or.inl (hfl_on _ _ h)))
+        · exact Or.inr (Or.inl (hfl_on _ _ h))
+        · exact Or.inl (hfl_on _ _ h))
+    (by rcases c1 with h|h|h|h
+        · exact Or.inr (Or.inr (Or.inr (hfl_on _ _ h)))
+        · exact Or.inr (Or.inr (Or.inl (hfl_on _ _ h)))
+        · exact Or.inr (Or.inl (hfl_on _ _ h))
+        · exact Or.inl (hfl_on _ _ h))
+    (by rcases c0 with h|h|h|h
+        · exact Or.inr (Or.inr (Or.inr (hfl_on _ _ h)))
+        · exact Or.inr (Or.inr (Or.inl (hfl_on _ _ h)))
+        · exact Or.inr (Or.inl (hfl_on _ _ h))
+        · exact Or.inl (hfl_on _ _ h))
+
+/-- **5-move remote `[D1, D1, V1]` decoy gadget** (`sc = 4, es_all = 6, deg = 3, live max b = 1`):
+    leaves `(7, 4)` simultaneously hitting live `b = 1` lines `V(7), DP(3), DM(11)`. -/
+def g5m_B : List Cell := [(6,4),(3,1),(9,2),(7,2),(5,2)]
+def g5m_W : List Cell := [(5,3),(2,2),(9,1),(8,1),(6,1)]
+
+theorem gadget_5m_D1D1V1 :
+    validGame g5m_B g5m_W = true ∧
+    liveOn g5m_W (.V 7) = true ∧ countOn g5m_B (.V 7) = 1 ∧
+    liveOn g5m_W (.DP 3) = true ∧ countOn g5m_B (.DP 3) = 1 ∧
+    liveOn g5m_W (.DM 11) = true ∧ countOn g5m_B (.DM 11) = 1 ∧
+    !g5m_B.contains (7, 4) = true ∧ !g5m_W.contains (7, 4) = true ∧
+    g5m_B.all (fun p =>
+      let ok l := !liveOn g5m_W l || countOn g5m_B l ≤ 1
+      ok (.V p.1) && ok (.DP (p.1 - p.2)) && ok (.DM (p.1 + p.2))) = true := by
+  decide
+
+/-- Exact **16→18-move `4+[3,3]` unstoppable `BLACK WIN`** against **`ASYMM_C`**
+    (`W_V=[0,0,2,8,64], W_D=[0,2,4,8,64]`, tie=`es_all,deg_d,deg,closest`) from `S_16 ⊂ S_∞`
+    (`15/15 mm = 0` on unbounded `ℤ × {0..4}`). -/
+def asymC_S16_B32 : List Cell :=
+  [(0,2),(2,2),(3,2),(5,2),(6,2),(8,2),(9,2),(11,2),(12,2),(14,2),(15,2),(17,2),(18,2),(20,2),(21,2),(23,2),
+   (4,4),(5,0),(8,3),(11,4),(15,0),(16,0),(8,0),(15,1),(18,0),(17,3),(18,4),(20,3),(21,0),(21,3),(20,4),(19,3)]
+def asymC_S16_W15 : List Cell :=
+  [(1,1),(4,1),(9,4),(11,0),(14,1),(16,1),(8,1),(12,4),(15,3),(5,3),(14,0),(18,1),(22,1),(19,1),(20,1)]
+
+theorem counterexample_ASYMM_C_S16_blackWin (w16 : Cell) (hw : inStrip w16)
+    (hnb : w16 ∉ asymC_S16_B32) (hnw : w16 ∉ asymC_S16_W15) :
+    validGame asymC_S16_B32 asymC_S16_W15 = true ∧
+    (w16 ≠ (17, 1) →
+      liveOn (w16 :: asymC_S16_W15) (.DP 16) = true ∧
+      countOn ((17, 1) :: asymC_S16_B32) (.DP 16) = 5) ∧
+    (w16 = (17, 1) →
+      validGame ((21, 1) :: asymC_S16_B32) (w16 :: asymC_S16_W15) = true ∧
+      doubleFour ((21, 1) :: asymC_S16_B32) (w16 :: asymC_S16_W15) (.V 21) (.DM 22) (21, 4) (22, 0) = true) :=
+  forced_c4_double4_sound asymC_S16_B32 asymC_S16_W15 (.DP 16) (.V 21) (.DM 22) (17, 1) (21, 4) (22, 0) (21, 1)
+    (by decide) w16 hw hnb hnw
+
+/-- Exact **13→15-move `4+[3,3]` unstoppable `BLACK WIN`** against **`ASYMM_P2`**
+    (`Ψ₂` primary, then `ASYMM_C`) from `S_16 ⊂ S_∞` (`12/12 mm = 0` on unbounded `ℤ × {0..4}`). -/
+def asymP2_S16_B29 : List Cell :=
+  [(0,2),(2,2),(3,2),(5,2),(6,2),(8,2),(9,2),(11,2),(12,2),(14,2),(15,2),(17,2),(18,2),(20,2),(21,2),(23,2),
+   (17,4),(18,4),(15,3),(17,1),(14,4),(13,1),(11,4),(12,1),(12,3),(13,4),(13,2),(11,0),(14,1)]
+def asymP2_S16_W12 : List Cell :=
+  [(16,3),(18,3),(15,1),(17,0),(18,0),(16,4),(19,3),(10,3),(12,4),(10,1),(13,3),(11,3)]
+
+theorem counterexample_ASYMM_P2_S16_blackWin (w13 : Cell) (hw : inStrip w13)
+    (hnb : w13 ∉ asymP2_S16_B29) (hnw : w13 ∉ asymP2_S16_W12) :
+    validGame asymP2_S16_B29 asymP2_S16_W12 = true ∧
+    (w13 ≠ (15, 0) →
+      liveOn (w13 :: asymP2_S16_W12) (.DM 15) = true ∧
+      countOn ((15, 0) :: asymP2_S16_B29) (.DM 15) = 5) ∧
+    (w13 = (15, 0) →
+      validGame ((14, 3) :: asymP2_S16_B29) (w13 :: asymP2_S16_W12) = true ∧
+      doubleFour ((14, 3) :: asymP2_S16_B29) (w13 :: asymP2_S16_W12) (.V 14) (.DP 11) (14, 0) (15, 4) = true) :=
+  forced_c4_double4_sound asymP2_S16_B29 asymP2_S16_W12 (.DM 15) (.V 14) (.DP 11) (15, 0) (14, 0) (15, 4) (14, 3)
+    (by decide) w13 hw hnb hnw
 
 end Strip5Theory
 end Wuziqi
