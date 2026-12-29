@@ -880,3 +880,37 @@
 #### D. 开放问题与下一步纯理论路线
 1. **§36 形式化 `deg_{U_graph}(V(x)) ≤ 1` + `y₀` 禁令**：将上述三条无条件 `d > 0` 引理写入 Lean 4，并继续检查 `v₀ = 0`（如 `DP_0 = ℤ`、`DM_0 = ∅`）在 `P = 4` 与无限 `ℤ` 上是否同样被 `7m` 双四彻底封闭。
 2. **解析 `W(3) = 2 W(2)` 阈值与 `ASYMM_PURE` / `EX2_dd`**：研究为何 `EX2_dd` 存活而 `EXACT_dd` 瞬死，并尝试用 `Alt4` / `T_M` 进一步构造针对 `ASYMM_PURE` / `EX2_dd` 的低手数必胜或局部守和证明。
+
+### 6.24 无周期 `d > 0` 全配对大突破：`deg_U(V) ≤ 1` 与三大线族有限窗完全禁令（2026-12-29）
+
+*(新增 **9 条**纯内核定理已编入 [Strip5Theory.lean](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean) §36；全文件 `^theorem` 声明数 `135 → 144`；`lake build Wuziqi.Strip5Theory` **0 错误、0 警告、0 `sorry`、0 `native_decide`**，`#print axioms` 核验全部 9 条严格仅依赖 `[propext, Classical.choice, Quot.sound]`。)*
+
+#### A. 纯 Lean 4 内核定理（§36，零 Mathlib、零周期假设、允许任意 `c = 2` 双覆盖线）
+引入一般无限带状满配对结构 `FullPairing`（`partner, lineOf` 满足对合、无不动点、同线对称）、覆盖格数 `covCells M L ∈ {0, 2, 4}` 与 7 手 `DOUBLE-4` 规避条件 `avoids7m`：
+1. **无条件禁止交叉坐标与竖线度数上限**：
+   - [`no_uncov_V_DP_odd`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L5154)、[`no_uncov_V_DM_odd`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L5185)：任意未覆盖竖线 `V(x)` 与未覆盖 `DP(x - y₀)` / `DM(x + y₀)` 在 `y₀ ∈ {1, 3}` 处必有 `e ≤ 1`，无法避开 7 手双四。
+   - [`no_uncov_DP_DM_end`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L5216)：任意未覆盖 `DP(a)` 与 `DM(a + 2y₀)` 在 `y₀ ∈ {0, 4}` 处必有 `e = 0`，无法避开 7 手双四。
+   - [`deg_U_V_le_1`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L5239)：任意未覆盖竖线 `V(x)` 在未覆盖线图 `U_graph` 中度数 **`≤ 1`**（至多与一条未覆盖对角线相交；鸽笼原理：`{(x,0),(x,2),(x,4)}` 放不下两个不相交的 2 元配对集）。
+2. **竖线族有限窗禁令（`132 ≤ 130` 矛盾）**：
+   - [`v0_dp1_forces_dm2`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L5340)：若 `V(a..a+4)` 全未覆盖且 `c(DP(a)) = 1`，则仅 `{1,2}`、`{2,3}` 两类配对存活，且必强迫 `c(DM(a+4)) = 2`（`covCells = 4`）。
+   - [`no_all_V_uncovered`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L5566)：任何避开 7 手 `DOUBLE-4` 的满配对**不可能**让连续 `26` 条竖线 `V(0..25)` 全未覆盖（对每 `a ∈ [0,21]` 必有 `covCells(DP(a)) + covCells(DM(a+4)) ≥ 6`，求和 `132 > 130 = 5 × 26`）。
+3. **对角线族有限窗禁令（`92 ≤ 90` 矛盾，含水平镜像）**：
+   - [`dp0_dm1_forces_v2`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L5633)：若 `DP(b-8..b)` 全未覆盖且 `c(DM(b)) = 1`，则唯一配对必为 `{(b-1,1),(b-2,2)}`（强迫 `c(V(b-1)) = 2` 且 `(b-1,1)` 为 `V(b-1)` 唯一外格）或 `{(b-2,2),(b-3,3)}`（强迫 `c(V(b-3)) = 2` 且 `(b-3,3)` 为 `V(b-3)` 唯一外格）。
+   - [`no_all_DP_uncovered`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L5773)：任何避开 7 手 `DOUBLE-4` 的满配对**不可能**让连续 `22` 条主对角线 `DP(-4..17)` 全未覆盖（构造单射 `DM₁([4..17]) ↪ V₂([0..17])` 得 `dm₁ ≤ v₂`，结合 `[0..17] × {0..4}` 总格数 `90` 得 `92 ≤ 90` 矛盾）。
+   - [`no_all_DM_uncovered`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L5984)：经水平镜像 `(x, y) ↦ (-x, y)`，同样**不可能**让连续 `22` 条反对角线 `DM(-17..4)` 全未覆盖。
+
+*(推论：任何逃过 7 手 `DOUBLE-4` 的无限 `G_3(5)` 满配对必须在每 `26` 条连续 `V` 线、每 `22` 条连续 `DP` 线、每 `22` 条连续 `DM` 线中至少覆盖 `1` 条！)*
+
+#### B. 轻量单核实验现象（非证明，均 `< 2 min` 且已清 `/tmp`）
+- **单线 `DP(0)` / `V(0)` 全部 `1,024` 组 `c = 2` 掩码精确扫描（C `-O2`）**：
+  - `V(0)`：`79 / 1,024` `UNSAT`，恰好 `2` 个极大不可满足模式 `{DP2=[1,3], DM2=[1,3]}` 与 `{DP2=[0,2,4], DM2=[0,2,4]}`（`2^4 + 2^6 - 1 = 79`），确认 §33 的 `V` 奇偶定理对单条竖线已 100% 最优。
+  - `DP(0)`：`26 / 1,024` `UNSAT`，极大不可满足模式恰好 `4` 个（反射对称后 `3` 个）：`{V2=[2], DM2=[0,2,4]}`、`{V2=[1,2], DM2=[2,4]}`（及对称 `{V2=[2,3], DM2=[0,2]}`）、`{V2=[1,2,3], DM2=[2]}`。
+- **`V_0 = 0, V_2 = 0, DM_0 = 0, DP_0 = P` 周期测试**：
+  - `P = 4` `V_1 = 4, DM_2 = {0,1}, DM_1 = {2,3}, DP_0 = 4` 穷举 `1,800/1,800` 配对 **`best_fails = 4, survivors = 0`**；
+  - `P = 6..12` 偶奇偶性检验（`V_1 ≤ 1`）：`P=6 DM2={0}/{0,2}`、`P=8 DM2={0,2}/{0,2,4}`、`P=10 DM2={0,2,4}/{0,2,6}`、`P=12 DM2={0,2,4}` 均 **`found = 0`**（`P=8 DM2={0,2,4,6}` 对照 `found = 1, 560 nodes`，确认无 bug）。
+  - `P = 8` 模拟退火（`dm2 = 0123/0127/0156/0257`）：`best_bad_cells = 10..14`。
+- **`V_0 = ℤ` 单线 `DP(0)` `c = 1` 扫描**：10 对中 `8` 对直接 `cross = 0`，仅 `(1,2)` 与 `(2,3)` 存活且两者均强迫 `c(DM(4)) = 2`（直接触发 `no_all_V_uncovered` 之外的对称 `DP_1 ↪ DM_2` 路径）。
+
+#### C. 开放问题与下一步纯理论路线
+1. **向一般 `d > 0` 无条件 `No_Full_Pairing_BLK4` 推进**：现已证明 `d = 0` 全禁（§33）、`Δ(U) ≤ 2` + `no_mutual_cross` + 奇偶解耦全禁（§34）、`shift5_deg2_bound`（§35）、`deg_U(V) ≤ 1` + `V / DP / DM` 三大线族有限窗禁令（§36）。下一步可检验：在「三族都有被覆盖线」下，能否用 `dp0_dm1_forces_v2` 的局部强迫机制或 `DP(0)` 的 `4` 个极大 `UNSAT` 模式（`V2=[2], DM2=[0,2,4]`、`V2=[1,2], DM2=[2,4]`、`V2=[1,2,3], DM2=[2]`）进一步杀掉 `v₀ = 0` 一般情形或全部 `P = 4` / 非周期满配对。
+2. **主攻动态防线 `ASYMM_PURE` / `EX2_dd` / `UNLIM_closest`**：探索针对 `EX2_dd`（`W_V=[0,0,2,8,64], W_D=[0,1,4,8,64]`）的纯理论攻击/防守结构，解释精确指数 `W(3) = 2 W(2) = 8` 的相变机理，并对照检查 `P_V2 + KILL_3_ANY (closest)` 与 `G_3(4)`。
