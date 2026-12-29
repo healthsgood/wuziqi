@@ -2070,5 +2070,293 @@ theorem G2_3_makerWin (b1 : Cell) (hb1 : inStrip3 b1) (hne : b1 ≠ (0, 0)) :
   exact checkG2Strat_sound_aux g2_t4 [(0, 0)] [b1]
     (checkG2Strat_add_safe g2_t4 [(0, 0)] [] b1 (by decide) hb1 hnf)
 
+/-! ## 27. `G_3(5)` `es2_deg` Falls! 44-Move Forced `BLACK WIN`, `M_after = 6` (`[3,2,1]` / `[2,2,2]`), `c32 = 2`, & `G_3(4)` 9-Move Break
+
+All `G_3(5)` sequences below were independently verified **0-mismatch** on the truly unbounded
+strip `ℤ × {0..4}` against exact `es2_deg` (tie-break: `min (x, y)`). -/
+
+/-- `G_3(4)` (`k = 4, y ∈ {0..3}`) exact 9-move `DOUBLE-3` breaking `es2_deg`:
+    at move 8, `8.W(5,1)` (`[2,1,1] = 35`) beats `(3,1)` (`[2,2] = 34`), letting
+    `9.B(3,1)` immediately fork `DP 2` (empty `(2,0)`) and `DM 4` (empty `(1,3)`). -/
+def g3_4_es2_B9 : List Cell := [(0,0),(2,2),(0,1),(4,0),(4,3),(6,2),(4,2),(5,3),(3,1)]
+def g3_4_es2_W8 : List Cell := [(-3,3),(1,1),(2,3),(0,2),(1,0),(6,1),(4,1),(5,1)]
+
+theorem counterexample_G3_4_es2deg_9 :
+    validGame g3_4_es2_B9 g3_4_es2_W8 = true ∧
+    es2Deg 2 2 0 < es2Deg 2 1 1 ∧
+    liveOn g3_4_es2_W8 (.DP 2) = true ∧ countOn g3_4_es2_B9 (.DP 2) = 3 ∧
+    liveOn g3_4_es2_W8 (.DM 4) = true ∧ countOn g3_4_es2_B9 (.DM 4) = 3 ∧
+    !g3_4_es2_B9.contains (2, 0) = true ∧ !g3_4_es2_W8.contains (2, 0) = true ∧
+    !g3_4_es2_B9.contains (1, 3) = true ∧ !g3_4_es2_W8.contains (1, 3) = true := by decide
+
+/-- First-ever `M_after = 6` on `G_3(5)` `es2_deg` (`[3, 2, 1]`, `es2Deg = 59`, `σ₂ = 3`):
+    moves 44 (`44.W(69,1)`, unique `[3,1,1] = 51`) and 45 (`45.W(70,4)`, unique `[4] = 65 > 59`)
+    both have `ties = 1`, leaving `(65, 3)` at **`scoreS = 6`** (`[DM 68=3, V 65=2, DP 62=1]`). -/
+def es2m45_321_B : List Cell :=
+  [(55,0),(60,0),(58,0),(34,0),(57,0),(37,0),(51,0),(35,0),(49,0),(59,0),(42,0),(56,0),
+   (47,0),(48,0),(36,0),(39,0),(38,0),(33,0),(46,0),(54,0),(43,0),(40,0),(44,0),(41,0),
+   (52,0),(45,0),(32,0),(50,0),(53,0),(63,3),(63,4),(66,0),(66,1),(69,4),(69,3),(72,1),
+   (71,0),(69,0),(65,2),(65,1),(63,1),(64,4),(68,2),(68,0),(67,1)]
+def es2m45_321_W : List Cell :=
+  [(51,4),(55,1),(58,2),(60,2),(56,1),(34,3),(37,3),(57,1),(49,2),(55,4),(59,2),(30,4),
+   (47,2),(45,3),(35,1),(39,3),(38,1),(33,2),(42,4),(36,1),(43,4),(40,3),(42,2),(37,4),
+   (48,4),(44,1),(32,1),(50,4),(35,3),(46,4),(51,2),(52,2),(53,1),(54,1),(60,1),(72,0),
+   (68,3),(71,2),(66,3),(62,4),(63,0),(62,2),(64,3),(69,1),(70,4)]
+
+theorem counterexample_es2deg_m321_45 :
+    validGame es2m45_321_B es2m45_321_W = true ∧
+    scoreS es2m45_321_B es2m45_321_W (65, 3) = 6 ∧
+    scorePsi2 es2m45_321_B es2m45_321_W (65, 3) = 3 ∧
+    liveOn es2m45_321_W (.DM 68) = true ∧ countOn es2m45_321_B (.DM 68) = 3 ∧
+    liveOn es2m45_321_W (.V 65) = true ∧ countOn es2m45_321_B (.V 65) = 2 ∧
+    liveOn es2m45_321_W (.DP 62) = true ∧ countOn es2m45_321_B (.DP 62) = 1 ∧
+    es2Deg 3 2 1 = 59 ∧ es2Deg 3 2 1 < es2Deg 4 0 0 := by decide
+
+/-- First-ever `[2, 2, 2]` (`M_after = 6`, `es2Deg = 51`, `σ₂ = 3`, `n3 = 0`) on `G_3(5)` `es2_deg`:
+    after move 41, `(65, 2)` stands at `[V 65=2, DP 63=2, DM 67=2]`. -/
+def es2m41_222_B : List Cell :=
+  [(55,0),(60,0),(58,0),(34,0),(57,0),(37,0),(51,0),(35,0),(49,0),(59,0),(42,0),(56,0),
+   (47,0),(48,0),(36,0),(39,0),(38,0),(33,0),(46,0),(54,0),(43,0),(40,0),(44,0),(41,0),
+   (52,0),(45,0),(32,0),(50,0),(53,0),(63,4),(66,1),(68,3),(63,3),(66,0),(67,1),(67,3),
+   (65,1),(62,3),(63,0),(65,0),(66,3)]
+def es2m41_222_W : List Cell :=
+  [(51,4),(55,1),(58,2),(60,2),(56,1),(34,3),(37,3),(57,1),(49,2),(55,4),(59,2),(30,4),
+   (47,2),(45,3),(35,1),(39,3),(38,1),(33,2),(42,4),(36,1),(43,4),(40,3),(42,2),(37,4),
+   (48,4),(44,1),(32,1),(50,4),(35,3),(46,4),(51,2),(52,2),(53,1),(54,1),(64,4),(68,2),
+   (66,2),(62,4),(61,2),(63,2),(67,2)]
+
+theorem counterexample_es2deg_m222_41 :
+    validGame es2m41_222_B es2m41_222_W = true ∧
+    scoreS es2m41_222_B es2m41_222_W (65, 2) = 6 ∧
+    scorePsi2 es2m41_222_B es2m41_222_W (65, 2) = 3 ∧
+    liveOn es2m41_222_W (.V 65) = true ∧ countOn es2m41_222_B (.V 65) = 2 ∧
+    liveOn es2m41_222_W (.DP 63) = true ∧ countOn es2m41_222_B (.DP 63) = 2 ∧
+    liveOn es2m41_222_W (.DM 67) = true ∧ countOn es2m41_222_B (.DM 67) = 2 ∧
+    es2Deg 2 2 2 = 51 := by decide
+
+/-- First-ever `c32 = 2` (two simultaneous `[3, 2]` cells!) on `G_3(5)` `es2_deg`:
+    after move 40, BOTH `(67, 0)` (`[V 67=2, DM 67=3]`) and `(64, 3)` (`[DP 61=2, DM 67=3]`)
+    simultaneously sit at `σ₂ = 3, es2Deg = 50`. -/
+def es2m40_c32_B : List Cell :=
+  [(55,0),(60,0),(58,0),(34,0),(57,0),(37,0),(51,0),(35,0),(49,0),(59,0),(42,0),(56,0),
+   (47,0),(48,0),(36,0),(39,0),(38,0),(33,0),(46,0),(54,0),(43,0),(40,0),(44,0),(41,0),
+   (52,0),(45,0),(32,0),(50,0),(53,0),(63,4),(66,1),(63,3),(66,0),(68,3),(67,1),(67,3),
+   (65,1),(63,2),(62,1),(65,2)]
+def es2m40_c32_W : List Cell :=
+  [(51,4),(55,1),(58,2),(60,2),(56,1),(34,3),(37,3),(57,1),(49,2),(55,4),(59,2),(30,4),
+   (47,2),(45,3),(35,1),(39,3),(38,1),(33,2),(42,4),(36,1),(43,4),(40,3),(42,2),(37,4),
+   (48,4),(44,1),(32,1),(50,4),(35,3),(46,4),(51,2),(52,2),(53,1),(54,1),(64,4),(68,2),
+   (66,2),(65,0),(62,4),(63,0)]
+
+theorem counterexample_es2deg_c32_2_40 :
+    validGame es2m40_c32_B es2m40_c32_W = true ∧
+    scorePsi2 es2m40_c32_B es2m40_c32_W (67, 0) = 3 ∧
+    scorePsi2 es2m40_c32_B es2m40_c32_W (64, 3) = 3 ∧
+    liveOn es2m40_c32_W (.DM 67) = true ∧ countOn es2m40_c32_B (.DM 67) = 3 ∧
+    liveOn es2m40_c32_W (.V 67) = true ∧ countOn es2m40_c32_B (.V 67) = 2 ∧
+    liveOn es2m40_c32_W (.DP 61) = true ∧ countOn es2m40_c32_B (.DP 61) = 2 := by decide
+
+/-- **CROWN JEWEL**: Exact 42-move `4 + [3,3]` fork (`44`-move unstoppable `BLACK WIN`!)
+    against `es2_deg` (`min_x, min_y`) — **0 mismatches on all 41/41 White moves** on unbounded
+    `ℤ × {0..4}`, and **wins against EVERY legal `42.W` reply** (with OR without `BLK4`!):
+    - At move 41 (`ties = 1`, unique `[3,1,1] = 51 > 50`), `41.W(68,2)` leaves `42.B(66,1)` open.
+    - `42.B(66,1)` creates `DP 65 = 4` (sole empty `(69,4)`) AND `V 66 = 3, DP 64 = 3` meeting at `(66,2)`.
+    - If `42.W ≠ (69,4)` (including raw `es2_deg` choosing `(66,2)` with `66 > 65`!), `43.B(69,4)`
+      immediately completes **`DP 65 = 5`**.
+    - If `42.W = (69,4)` (forced under `BLK4` or optimal play), **`43.B(66,2)`** creates a true
+      **`DOUBLE-4`** on `V 66` (sole empty `(66,3)`) and `DP 64` (sole empty `(67,3)`),
+      winning unconditionally on move 44! -/
+def es2win_B42 : List Cell :=
+  [(55,0),(60,0),(58,0),(34,0),(57,0),(37,0),(51,0),(35,0),(49,0),(59,0),(42,0),(56,0),
+   (47,0),(48,0),(36,0),(39,0),(38,0),(33,0),(46,0),(54,0),(43,0),(40,0),(44,0),(41,0),
+   (52,0),(45,0),(32,0),(50,0),(53,0),(63,3),(65,1),(68,4),(68,1),(63,4),(67,2),(65,0),
+   (62,3),(64,0),(68,3),(66,0),(66,4),(66,1)]
+def es2win_W41 : List Cell :=
+  [(51,4),(55,1),(58,2),(60,2),(56,1),(34,3),(37,3),(57,1),(49,2),(55,4),(59,2),(30,4),
+   (47,2),(45,3),(35,1),(39,3),(38,1),(33,2),(42,4),(36,1),(43,4),(40,3),(42,2),(37,4),
+   (48,4),(44,1),(32,1),(50,4),(35,3),(46,4),(51,2),(52,2),(53,1),(54,1),(67,0),(65,4),
+   (63,2),(62,2),(60,1),(64,2),(68,2)]
+
+private theorem es2win_base :
+    validGame es2win_B42 es2win_W41 = true ∧
+    -- Move 41 forced choice: [3,1,1] = 51 strictly beats [3,2] = 50
+    es2Deg 3 2 0 < es2Deg 3 1 1 ∧
+    -- Move 42 threatens DP 65 = 4 (sole empty (69,4)) AND [V 66=3, DP 64=3] at (66,2)
+    liveOn es2win_W41 (.DP 65) = true ∧ countOn es2win_B42 (.DP 65) = 4 ∧
+    (lineCells (.DP 65)).all (fun p => p == (69, 4) || es2win_B42.contains p) = true ∧
+    !es2win_B42.contains (69, 4) = true ∧ !es2win_W41.contains (69, 4) = true ∧
+    -- Raw es2_deg score comparison: (66,2) = [3,3] (66) > (69,4) = [4] (65)
+    es2Deg 4 0 0 < es2Deg 3 3 0 ∧
+    -- If White blocks 42.W(69,4), 43.B(66,2) is a true DOUBLE-4!
+    validGame ((66, 2) :: es2win_B42) ((69, 4) :: es2win_W41) = true ∧
+    doubleFour ((66, 2) :: es2win_B42) ((69, 4) :: es2win_W41) (.V 66) (.DP 64) (66, 3) (67, 3) = true := by
+  decide
+
+theorem counterexample_es2deg_blackWin_44 (w42 : Cell) (hw : inStrip w42)
+    (hnb : w42 ∉ es2win_B42) (hnw : w42 ∉ es2win_W41) :
+    validGame es2win_B42 es2win_W41 = true ∧
+    (w42 ≠ (69, 4) →
+      liveOn (w42 :: es2win_W41) (.DP 65) = true ∧
+      countOn ((69, 4) :: es2win_B42) (.DP 65) = 5) ∧
+    (w42 = (69, 4) →
+      validGame ((66, 2) :: es2win_B42) (w42 :: es2win_W41) = true ∧
+      doubleFour ((66, 2) :: es2win_B42) (w42 :: es2win_W41) (.V 66) (.DP 64) (66, 3) (67, 3) = true) := by
+  rcases es2win_base with ⟨hv, _, hl65, hc65, hall65, hnb69, hnw69, _, hvd, hd4⟩
+  refine ⟨hv, ?_, ?_⟩
+  · intro hne
+    have hno : ¬ onLine w42 (.DP 65) := by
+      intro ho
+      have hm := (List.all_eq_true.mp hall65) w42 ((mem_lineCells_iff w42 (.DP 65)).mpr ⟨hw, ho⟩)
+      simp only [Bool.or_eq_true, beq_iff_eq, List.contains_eq_mem, decide_eq_true_eq] at hm
+      rcases hm with h1 | h2
+      · exact hne h1
+      · exact hnb h2
+    refine ⟨?_, ?_⟩
+    · simp only [liveOn, List.all_cons, Bool.and_eq_true, Bool.not_eq_true']
+      exact ⟨Bool.eq_false_iff.mpr (mt (onLineB_iff w42 (.DP 65)).mp hno), hl65⟩
+    · rw [countOn_cons, hc65]; simp [onLineB]
+  · rintro rfl; exact ⟨hvd, hd4⟩
+
+/-! ## 28. `r = 1.50 + BLK4`, `r = φ + BLK4`, `es2_2ply_full` All Fall to `4 + [3,3]` + `es2_deg` 3-Turn `σ₂ = 3` Cascade
+
+All sequences below were independently verified **0-mismatch** on the truly unbounded strip
+`ℤ × {0..4}` against their exact rules:
+- `r = 1.50 + BLK4`: `W150 = [0, 150, 225, 338, 506, 759]`, tie `deg`, then `min (x, y)` (38/38 exact).
+- `r = φ + BLK4`: `WPHI = [0, 162, 262, 424, 685, 1109]`, tie `deg`, then `min (x, y)` (38/38 exact).
+- `es2_2ply_full`: `BLK4`, then top-10 `es2_deg` candidates minimizing
+  `10⁹·bad_fork + 10⁷·max_bp2 + 10⁶·cnt_c32 + 5·10⁴·cnt_c22 + 5·10³·max_bs - s1_deg` (47/47 exact).
+- `es2_deg` `streak = 3`: exact `es2_deg` (`min (x, y)`) (42/42 exact). -/
+
+private theorem forced_c4_double4_sound
+    (B W : List Cell) (l4 lA lB : G3Line) (e4 eA eB b2 : Cell)
+    (hbase :
+      validGame B W = true ∧
+      liveOn W l4 = true ∧ countOn B l4 = 4 ∧
+      onLineB e4 l4 = true ∧
+      (lineCells l4).all (fun p => p == e4 || B.contains p) = true ∧
+      validGame (b2 :: B) (e4 :: W) = true ∧
+      doubleFour (b2 :: B) (e4 :: W) lA lB eA eB = true)
+    (w : Cell) (hw : inStrip w) (hnb : w ∉ B) (_hnw : w ∉ W) :
+    validGame B W = true ∧
+    (w ≠ e4 →
+      liveOn (w :: W) l4 = true ∧
+      countOn (e4 :: B) l4 = 5) ∧
+    (w = e4 →
+      validGame (b2 :: B) (w :: W) = true ∧
+      doubleFour (b2 :: B) (w :: W) lA lB eA eB = true) := by
+  rcases hbase with ⟨hv, hl4, hc4, he4, hall4, hvd, hd4⟩
+  refine ⟨hv, ?_, ?_⟩
+  · intro hne
+    have hno : ¬ onLine w l4 := by
+      intro ho
+      have hm := (List.all_eq_true.mp hall4) w ((mem_lineCells_iff w l4).mpr ⟨hw, ho⟩)
+      simp only [Bool.or_eq_true, beq_iff_eq, List.contains_eq_mem, decide_eq_true_eq] at hm
+      rcases hm with h1 | h2
+      · exact hne h1
+      · exact hnb h2
+    refine ⟨?_, ?_⟩
+    · simp only [liveOn, List.all_cons, Bool.and_eq_true, Bool.not_eq_true']
+      exact ⟨Bool.eq_false_iff.mpr (mt (onLineB_iff w l4).mp hno), hl4⟩
+    · rw [countOn_cons, hc4, he4]; simp
+  · rintro rfl; exact ⟨hvd, hd4⟩
+
+/-- Exact 42-move 3-turn `σ₂ = 3` cascade (`streak = 3`) on `G_3(5)` `es2_deg`:
+    after move 40 `(67,2)` sits at `σ₂ = 3`, after move 41 `(67,0)` sits at `σ₂ = 3`,
+    and after move 42 `(65,2)` sits at `σ₂ = 3`. -/
+def es2_str3_B42 : List Cell :=
+  [(55,0),(60,0),(58,0),(34,0),(57,0),(37,0),(51,0),(35,0),(49,0),(59,0),(42,0),(56,0),
+   (47,0),(48,0),(36,0),(39,0),(38,0),(33,0),(46,0),(54,0),(43,0),(40,0),(44,0),(41,0),
+   (52,0),(45,0),(32,0),(50,0),(53,0),(63,4),(66,1),(68,3),(63,3),(66,0),(67,1),(67,3),
+   (65,1),(62,3),(63,0),(65,0),(67,2),(67,0)]
+def es2_str3_W42 : List Cell :=
+  [(51,4),(55,1),(58,2),(60,2),(56,1),(34,3),(37,3),(57,1),(49,2),(55,4),(59,2),(30,4),
+   (47,2),(45,3),(35,1),(39,3),(38,1),(33,2),(42,4),(36,1),(43,4),(40,3),(42,2),(37,4),
+   (48,4),(44,1),(32,1),(50,4),(35,3),(46,4),(51,2),(52,2),(53,1),(54,1),(64,4),(68,2),
+   (66,2),(62,4),(61,2),(63,2),(69,4),(67,4)]
+
+theorem counterexample_es2deg_streak3_42 :
+    validGame es2_str3_B42 es2_str3_W42 = true ∧
+    scorePsi2 (es2_str3_B42.take 40) (es2_str3_W42.take 40) (67, 2) = 3 ∧
+    scorePsi2 (es2_str3_B42.take 41) (es2_str3_W42.take 41) (67, 0) = 3 ∧
+    scorePsi2 es2_str3_B42 es2_str3_W42 (65, 2) = 3 := by decide
+
+/-- Exact 39-move `4 + [3,3]` fork (`41`-move unstoppable `BLACK WIN`) against
+    `r = 1.50 + BLK4` (38/38 exact match on unbounded `ℤ × {0..4}`). -/
+def r150_win_B39 : List Cell :=
+  [(64,2),
+   (55,0),(60,0),(58,0),(34,0),(57,0),(37,0),(51,0),(35,0),(49,0),(59,0),(42,0),(56,0),
+   (47,0),(48,0),(36,0),(39,0),(38,0),(33,0),(46,0),(54,0),(43,0),(40,0),(44,0),(41,0),
+   (52,0),(45,0),(32,0),(50,0),(53,0),(63,4),(66,1),(63,3),(66,0),(65,2),(65,1),(61,1),
+   (64,0),(64,4)]
+def r150_win_W38 : List Cell :=
+  [(51,4),(55,1),(58,2),(60,2),(56,1),(34,3),(37,3),(57,1),(49,2),(55,4),(59,2),(30,4),
+   (47,2),(45,3),(35,1),(39,3),(38,1),(33,2),(42,4),(36,1),(43,4),(40,3),(42,2),(37,4),
+   (48,4),(44,1),(32,1),(50,4),(35,3),(46,4),(51,2),(52,2),(53,1),(63,0),(65,0),(61,2),
+   (62,2),(66,2)]
+
+theorem counterexample_r150_blk4_blackWin_41 (w39 : Cell) (hw : inStrip w39)
+    (hnb : w39 ∉ r150_win_B39) (hnw : w39 ∉ r150_win_W38) :
+    validGame r150_win_B39 r150_win_W38 = true ∧
+    (w39 ≠ (62, 4) →
+      liveOn (w39 :: r150_win_W38) (.DM 66) = true ∧
+      countOn ((62, 4) :: r150_win_B39) (.DM 66) = 5) ∧
+    (w39 = (62, 4) →
+      validGame ((64, 3) :: r150_win_B39) (w39 :: r150_win_W38) = true ∧
+      doubleFour ((64, 3) :: r150_win_B39) (w39 :: r150_win_W38) (.V 64) (.DM 67) (64, 1) (67, 0) = true) :=
+  forced_c4_double4_sound r150_win_B39 r150_win_W38 (.DM 66) (.V 64) (.DM 67) (62, 4) (64, 1) (67, 0) (64, 3)
+    (by decide) w39 hw hnb hnw
+
+/-- Exact 39-move `4 + [3,3]` fork (`41`-move unstoppable `BLACK WIN`) against
+    `r = φ + BLK4` (38/38 exact match on unbounded `ℤ × {0..4}`). -/
+def rphi_win_B39 : List Cell :=
+  [(64,2),
+   (55,0),(60,0),(58,0),(34,0),(57,0),(37,0),(51,0),(35,0),(49,0),(59,0),(42,0),(56,0),
+   (47,0),(48,0),(36,0),(39,0),(38,0),(33,0),(46,0),(54,0),(43,0),(40,0),(44,0),(41,0),
+   (52,0),(45,0),(32,0),(50,0),(53,0),(63,4),(63,3),(66,0),(66,1),(65,2),(61,1),(65,1),
+   (64,0),(64,4)]
+def rphi_win_W38 : List Cell :=
+  [(51,4),(55,1),(58,2),(60,2),(56,1),(34,3),(37,3),(57,1),(49,2),(55,4),(59,2),(30,4),
+   (47,2),(45,3),(35,1),(39,3),(38,1),(33,2),(42,4),(36,1),(43,4),(40,3),(42,2),(37,4),
+   (48,4),(44,1),(32,1),(50,4),(35,3),(46,4),(51,2),(52,2),(53,1),(63,0),(61,2),(65,0),
+   (62,2),(66,2)]
+
+theorem counterexample_rphi_blk4_blackWin_41 (w39 : Cell) (hw : inStrip w39)
+    (hnb : w39 ∉ rphi_win_B39) (hnw : w39 ∉ rphi_win_W38) :
+    validGame rphi_win_B39 rphi_win_W38 = true ∧
+    (w39 ≠ (62, 4) →
+      liveOn (w39 :: rphi_win_W38) (.DM 66) = true ∧
+      countOn ((62, 4) :: rphi_win_B39) (.DM 66) = 5) ∧
+    (w39 = (62, 4) →
+      validGame ((64, 3) :: rphi_win_B39) (w39 :: rphi_win_W38) = true ∧
+      doubleFour ((64, 3) :: rphi_win_B39) (w39 :: rphi_win_W38) (.V 64) (.DM 67) (64, 1) (67, 0) = true) :=
+  forced_c4_double4_sound rphi_win_B39 rphi_win_W38 (.DM 66) (.V 64) (.DM 67) (62, 4) (64, 1) (67, 0) (64, 3)
+    (by decide) w39 hw hnb hnw
+
+/-- Exact 48-move `4 + [3,3]` fork (`50`-move unstoppable `BLACK WIN`) against
+    **`es2_2ply_full`** (47/47 exact match on unbounded `ℤ × {0..4}`). -/
+def es2_2ply_win_B48 : List Cell :=
+  [(65,0),
+   (53,0),(58,0),(31,0),(56,0),(57,0),(51,0),(49,0),(35,0),(50,0),(60,0),(34,0),(37,0),
+   (43,0),(40,0),(44,0),(62,0),(42,0),(30,0),(59,0),(54,0),(46,0),(41,0),(39,0),(32,0),
+   (38,0),(45,0),(36,0),(55,0),(48,0),(52,0),(33,0),(47,0),(61,0),(65,3),(61,2),(67,1),
+   (67,4),(65,2),(64,3),(65,4),(66,2),(67,3),(68,2),(69,2),(71,0),(69,4),(67,2)]
+def es2_2ply_win_W47 : List Cell :=
+  [(49,4),(53,1),(27,4),(56,2),(55,2),(58,2),(50,1),(33,2),(51,1),(60,2),(31,3),(34,3),
+   (35,1),(40,3),(37,2),(42,2),(43,1),(44,1),(47,3),(54,2),(46,3),(41,1),(39,1),(30,2),
+   (32,2),(35,3),(38,2),(57,2),(40,1),(45,1),(36,3),(44,3),(59,2),(47,1),(62,2),(48,1),
+   (52,1),(63,0),(63,4),(62,1),(64,0),(66,3),(66,4),(68,1),(64,4),(69,3),(67,0)]
+
+theorem counterexample_es2_2ply_full_blackWin_50 (w48 : Cell) (hw : inStrip w48)
+    (hnb : w48 ∉ es2_2ply_win_B48) (hnw : w48 ∉ es2_2ply_win_W47) :
+    validGame es2_2ply_win_B48 es2_2ply_win_W47 = true ∧
+    (w48 ≠ (65, 1) →
+      liveOn (w48 :: es2_2ply_win_W47) (.V 65) = true ∧
+      countOn ((65, 1) :: es2_2ply_win_B48) (.V 65) = 5) ∧
+    (w48 = (65, 1) →
+      validGame ((68, 3) :: es2_2ply_win_B48) (w48 :: es2_2ply_win_W47) = true ∧
+      doubleFour ((68, 3) :: es2_2ply_win_B48) (w48 :: es2_2ply_win_W47) (.DP 65) (.DM 71) (66, 1) (70, 1) = true) :=
+  forced_c4_double4_sound es2_2ply_win_B48 es2_2ply_win_W47 (.V 65) (.DP 65) (.DM 71) (65, 1) (66, 1) (70, 1) (68, 3)
+    (by decide) w48 hw hnb hnw
+
 end Strip5Theory
 end Wuziqi

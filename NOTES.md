@@ -626,3 +626,34 @@
 
 - **猜想**：在 $\mathcal G_3(5)$ 上，`es2_deg` 能否永不出现 `c32 ≥ 2` 与 `[3,2,1]`（或至少永不出现 Cases 2–5），从而配合 `no_win_or_double4_after_Mpsi2_le3` + `es2Deg_separates_Mpsi2_le3` + `es2Deg_deltaPhi_r32_coupling` 彻底闭合 $\mathcal G_3(5)$ 的 `¬BlackWin`？
 - **下一轮最锋利双线**：(1) 定向猎杀 `c32 ≥ 2` 与 `[3,2,1]` / `streak ≥ 3`（一旦打出即可直接沿着 Case 2–5 尝试击穿 `es2_deg`！）；(2) 若确实打不出，尝试用 `es2Deg_deltaPhi_r32_coupling` + `b=0` 边界结构证明 **`c32 ≥ 2` 与 `[3,2,1]` 不可达**（或检查 `G_3(4)` 是否存在短 `BlackWin` 证明树）。
+
+### 6.15 重大突破：`es2_deg`、`r=1.50+BLK4`、`r=φ+BLK4` 与 `es2_2ply_full` 全部被 `4+[3,3]` 绝杀击穿！（2026-12-29）
+
+*(新增 **9 条**纯内核定理已编入 [Strip5Theory.lean](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean) §§27–28；全文件 `^theorem` 声明数 `69 → 78`；`lake build Wuziqi.Strip5Theory` **0 错误、0 警告、0 `sorry`、0 `native_decide`**；`#print axioms` 核验全部 9 条仅依赖 `[propext, Classical.choice, Quot.sound]`。)*
+
+#### A. 纯 Lean 4 内核定理（均经无界 $\mathbb Z \times \{0..4\}$ 逐手 `0` 偏差复核）
+1. **`G_3(4)` `es2_deg` 9 手 `DOUBLE-3` 击破（§27）**：[`counterexample_G3_4_es2deg_9`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2084)
+   - 第 8 手 `8.W(5,1)`（`[2,1,1] = 35`）严格优于 `(3,1)`（`[2,2] = 34`），随后 `9.B(3,1)` 分叉 `DP 2`（空格 `(2,0)`）与 `DM 4`（空格 `(1,3)`）。
+2. **`G_3(5)` `es2_deg` 前驱边界全线沦陷（§27–§28）**：
+   - [`counterexample_es2deg_m321_45`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2106)：首次打出 **`M_after = 6`（`[3,2,1]`, `es2Deg = 59`, `σ₂ = 3`）**；第 44/45 手均为 `ties = 1`，留 `(65,3)` 处于 `[DM 68=3, V 65=2, DP 62=1]`。
+   - [`counterexample_es2deg_m222_41`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2128)：首次打出 **`[2,2,2]`（`M_after = 6`, `es2Deg = 51`, `σ₂ = 3`, `n3 = 0`）**，留 `(65,2)` 处于 `[V 65=2, DP 63=2, DM 67=2]`。
+   - [`counterexample_es2deg_c32_2_40`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2151)：首次打出 **`c32 = 2`**，`(67,0)` 与 `(64,3)` 同时处于 `[3,2]`（共享 `DM 67=3`）。
+   - [`counterexample_es2deg_streak3_42`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2277)：42 手（42/42 `mm=0`）**连续 3 回合 `σ₂ = 3` 级联（`streak = 3`）**：`(67,2)`（40 手）→ `(67,0)`（41 手）→ `(65,2)`（42 手）。
+3. **王牌击破：`es2_deg` 44 手必胜（§27）**：[`counterexample_es2deg_blackWin_44`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2195)
+   - 基于 29 子第 0 行地毯残局右缘爆发，前 41/41 手在无界 $\mathbb Z \times \{0..4\}$ 上严格 `0` 偏差匹配 `es2_deg`（`min x, min y`）；第 41 手 `41.W(68,2)` 为唯一最优（`[3,1,1] = 51 > 50`, `ties = 1`）。
+   - `42.B(66,1)` 同时制造 `DP 65 = 4`（唯一空格 `(69,4)`）与 `(66,2)` 处 `[V 66=3, DP 64=3]`；Lean 对**全体**合法 `w42` 证明：若 `w42 ≠ (69,4)`（含裸 `es2_deg` 选 `[3,3] = 66 > 65`），`43.B(69,4)` 直接连五；若 `w42 = (69,4)`（`BLK4` / 最优防守强迫），`43.B(66,2)` 造真 **`DOUBLE-4`**（`V 66` 空格 `(66,3)`、`DP 64` 空格 `(67,3)`），**第 44 手不可阻挡 `BLACK WIN`**！
+   - **纯对称推论**：`es2_deg(max x, max y)`（左缘镜像）、`es2_deg(min y)`（顶缘 $y \mapsto 4-y$ 镜像）、`es2_deg(max y)`（底缘镜像）均被同一构造的对称镜像立刻击穿。
+4. **`r = 1.50 + BLK4`、`r = φ + BLK4`、`es2_2ply_full` 全部被 `4 + [3,3]` 绝杀（§28）**：
+   - [`counterexample_r150_blk4_blackWin_41`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2295)：`W150 = [0,150,225,338,506,759]`（38/38 `mm=0`），`39.B(64,2)` 造 `DM 66 = 4`（唯一空格 `(62,4)`）+ `(64,3)` `[V 64=3, DM 67=3]`，41 手必胜！
+   - [`counterexample_rphi_blk4_blackWin_41`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2321)：`WPHI = [0,162,262,424,685,1109]`（38/38 `mm=0`），第 31–36 手落子次序不同，终点同样 `39.B(64,2)` → 41 手必胜！
+   - [`counterexample_es2_2ply_full_blackWin_50`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2347)：`BLK4` + 前 10 `es2_deg` 候选最小化 `10⁹·bad_fork + 10⁷·max_bp2 + 10⁶·cnt_c32 + 5·10⁴·cnt_c22 + 5·10³·max_bs - s1_deg`（47/47 `mm=0`），`48.B(65,0)` 造 `V 65 = 4`（唯一空格 `(65,1)`）+ `(68,3)` `[DP 65=3, DM 71=3]`，50 手必胜！
+   - 注：上述三局的 C++ 原始打印中因内层 `y` 循环 `break` 未跳出外层 `x` 循环导致打印的最后一手黑棋坐标被覆盖；已在 Python 无界棋盘上重新全扫空位恢复真实绝杀手（`39.B(64,2)` / `48.B(65,0)`）并通过 Lean 4 `∀ w` 全空间内核验证。
+
+#### B. 单核实验现象（非证明）
+- 29 子第 0 行「原子对撞机」地毯 `xs = [55,60,58,34,57,37,51,35,49,59,42,56,47,48,36,39,38,33,46,54,43,40,44,41,52,45,32,50,53]` 配合右缘 `cp23` 导向束（`bw = 2200`）是关键破甲器：此前 `task-141`（71s）/ `task-163`（49s, `22.56M` 状态）在随机地毯上零命中，而固定该地毯残局后 `attack_hot_carpet`（`1.55s`）立刻打出 `[3,2,1]=6, [2,2,2]=8, streak=3`，`smash_es2`（`1.03s`）立刻打出 `4+[3,3]` 42 手绝杀！
+- `task-200`（`48s`）：`r = 1.50 + BLK4`（`0.687s`, 第 1 张地毯）、`r = φ + BLK4`（`0.666s`, 第 1 张地毯）、`es2_2ply_full`（`4.902s`, 第 7 张地毯）全部阵亡；当时 10s 内未破的候选：`es2_p2`、`r = 1.75 + BLK4`、`r = 2.20 + BLK4`（均达到 `mp2=3, ms=5..6, c32=1`）。
+- 这一结果彻底改写此前「`es2_deg` 几乎不可击穿」的认知——**连带 `c32` 惩罚的 `2-ply` 都在 4.9s 内被地毯右缘残局强行打出 `4+[3,3]`！**
+
+#### C. 当前研究问题与开放猜想
+- **开放问题**：`G_3(5)` 上其余非等价规则（`es2_p2`、`r = 1.75/2.20/3.00 + BLK4`、`es2_killguard`、`es2_2ply_top20`）是否也会被同样的地毯右缘束击穿？（单核 C++ 探针正在验证。）
+- **猜想**：若所有 1-ply / 2-ply 局域势函数与贪心前瞻均无法守住 `G_3(5)`，则要么需要真正的**非局域结构策略**（如按 $x$ 列/奇偶性组织的反应式配对或全局势函数 `Φ` + 跨列守卫），要么 $\mathcal G_3(5)$ 本身就可能存在可构造的黑方必胜地毯战术！
