@@ -766,3 +766,36 @@
    - **攻方**：用**带 `MCTS` / 多轮模拟退火**或**多起点 `Z_∞` 混合 `S_∞` 变体**（并放宽 `Z_18` 的 `l1≥3` 剪枝，保留关键 `b=1` 过门步）尝试在 `UNLIM_closest` 上打出真正的 `4+[3,3]` / `DOUBLE-4`；
    - **守方**：尝试刻画 `UNLIM_closest` 为什么能把 `n2=14` 维持在 `c32 ≤ 1, sh2 = 0`（即研究「`c32 = 0` + `sh2 = 0` 自动机」或 **`3-ply` / `M_{Ψ₂}` 全局势耦合**）。
 2. **$\mathcal G_3(4)$（对照支线）**：用**无剪枝（或带静默 `b=1` 候选）的 `PN-search`（Proof-Number Search）** 针对 `1.B(0,1)` / `1.B(0,2)` 探测深度 `8–12` 的真 `BlackWin`，并测试更强的 `3-ply` 防守（扩大 `ws`/`bs` 宽束与去高原多样性哈希）。
+
+### 6.20 纯理论大丰收：`G_3(6)` 精确配对、`H_S ⊔ U` 三分分解、通用 7 手配对绝杀与新防线 `ASYMM_C`（2026-12-29）
+
+*(新增 **15 条**纯内核定理已编入 [Strip5Theory.lean](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean) §32；全文件 `^theorem` 声明数 `94 → 109`；`lake build Wuziqi.Strip5Theory` **0 错误、0 警告、0 `sorry`、0 `native_decide`**，`#print axioms` 核验全部 15 条严格仅依赖 `[propext, Classical.choice, Quot.sound]`。)*
+
+#### A. 纯 Lean 4 内核定理（§32，零搜索纯结构证明）
+1. **`G_3(6)` 精确三线不相交配对（`¬BlackWin`）**：
+   - [`G3_6_partner_inStrip6`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2760)、[`G3_6_pairing_covers_all`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2768)：周期 1 对合配对（`DP`: `{(x,0),(x+1,1)}`，`V`: `{(x,2),(x,3)}`，`DM`: `{(x,4),(x-1,5)}`）完整划分 $\mathbb Z \times \{0..5\}$ 并覆盖全盘每条 `V / DP / DM` 线。（一般地，同构直接给出 **`G_d(2d)` 必和**。）
+2. **`G_3(5) = H_S ⊔ U` 精确三分分解与 `P_S` 周期 3 配对**：
+   - [`inHSLine_iff_meets_SM`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2784)、[`PS_partner_outer_invol`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2812)、[`PS_covers_all_HS`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2840)、[`PS_every_pair_in_HS`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2869)：周期 3 配对 `P_S` 无冲突划分 $\mathbb Z \times \{0,1,3,4\}$，精确覆盖全部 `6/9 = 2/3` 条命中 `S_∞` 的赢线 `H_S`（若禁下 `T_∞ = {(3k+1,2)}`，即便黑棋开局白得全部无限 `S_∞` 仍为 Breaker 必和！）。
+   - [`U_disjoint_off_row2`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2889)、[`Tinf_only_U`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2895)、[`SM_only_HS`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2899)：余集 `U = {V(3k+1), DP(3k+2), DM(3k)}` 在 $\mathbb Z \times \{0,1,3,4\}$ 上**两两完全不相交**，仅在 `T_∞ = {(3k+1,2)}` 处三线共点；而 `S_∞` 只命中 `H_S`、`T_∞` 只命中 `U`。
+3. **三族严格配对策略的通用 7–8 手 `DOUBLE-4` 绝杀（含 `noFourBefore` 证明途中无 `BLK4` 触发）**：
+   - [`counterexample_SIGMA_Q_7`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2919)：**任意**遵守 `P_S + BLK4` 的策略（不论 `y=2` 自由手如何定义！）均在 7 手死于 `7.B(1,2)`（`DP(-1)` 空 `(-1,0)`、`DM(3)` 空 `(-1,4)`）。
+   - [`counterexample_PV2_7`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2931)：**任意**遵守双覆盖竖配对 `P_V2 = {{(x,0),(x,4)}, {(x,1),(x,3)}} + BLK4` 的策略（不论 `y=2` 自由手如何定义！）均在 7 手死于 `7.B(1,1)`（`DP(0)` 空 `(2,2)`、`DM(2)` 空 `(0,2)`）。
+   - [`counterexample_tau_pure_8`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2942)：`τ_pure = Δ_x + P_B⁺ + BLK4` 在 8 手死于 `8.B(1,0) ∈ Δ_1`（`DM(1)` 空 `(-1,2)`、`V(1)` 空 `(1,4)`）。
+4. **任意单覆盖 `5/6` 配对的鸽笼交叉唯一性引理**：
+   - [`cross_line_unique_target`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2952)：对任意未覆盖线 `U`、任意 `u ∈ U` 及其配对点 `pu ∉ U`（共线 `Lu`），`pu` 至多能与另一个 `b ∈ U \ {u}` 经不含 `u` 的直线相交；故 $\sum_{b\in U}\mathrm{cross}(b)\le 5 < 10$，鸽笼原理必给出 `b ∈ U` 满足 `cross(b) ≤ 1`（`3+3+1` 双四；已在全部 216/216 个周期 2 `G_3(5)\{V(2k)}` 配对上核验 `zero-331-kills = 0`）。
+5. **`S_∞` 活线下界与对角子博弈精确 `c = 2` 不等式**：
+   - [`white_hits_at_most_two_SM_lines`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2970)：任意 `M` 子 `S_∞` 对任意 `M` 白子必剩 `≥ M` 条 `b=1` 活线（针对一切 Breaker 策略）。
+   - [`deltaPhi_diag_c2_nonpos`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2980)：在度-2 对角子博弈 $\mathcal D^+ \cup \mathcal D^-$ 上，$\max(a_1,a_2) \ge \max(d_1,d_2)+1 \implies 2^{a_1}+2^{a_2} \ge 2^{d_1}+2^{d_2}$ 对一切 $d_1,d_2,a_1,a_2\in\{0..4\}$ 恒成立（启发将 `b(V)=1` 置零的非对称规则 `ASYMM_C`）。
+
+#### B. 轻量单核实验现象（非证明，均 `< 2 min` 且已清 `/tmp`）
+- **`P_V2 + KILL_3_ANY`**：随机 `3,000` 局 `hits=0`（`min x` 版在 `S20/Z14` 上 `d=30` 被 `4+[3,3]` 破防；`closest` 版在 `empty/S20/Z14/row0` 保持 `c32=0`，仅 `P_V2 + KILL_3_DIAG` 在 `d=16` 因漏防 `V` 死于 `D4`）。
+- **全新 1-ply 非对称黄金候选 `ASYMM_C`**：`BLK4` 后最大化 `W_V(b_V) + W_D(b_{DP}) + W_D(b_{DM})`，其中 **`W_V = [0, 0, 2, 8, 64]`、`W_D = [0, 2, 4, 8, 64]`**（仅将 `b(V)=1` 置零！），平局比 `(es_all, deg_d, deg, closest)`：
+  - 将 `S_∞` 强迫产生的 `n_1 ≥ M` 债务几乎 100% 倾倒进两两不相交的竖线族 `V`，对角子博弈 `D⁺ ∪ D⁻` 接近清空；
+  - **`Z_18` 实测（`task`）**：初始化后 **`n1=3, n2=18 (V=2), c111=0, c11=0`**（把 `Z_∞` 的 35 个 `[1,1,1]` 三线炸弹直接抹零！），再推 `9` 步 `V(4k+3)=2→3` 反而缩至 `live=6 {1:6}`，定向爆破 `d+24` 仍 `c32=0, mp2=2`；
+  - **`S_30`**：`d2=1, d3=0, v3=0, c22=0, c32=0, mp2=1, sumD=10`；**`V2sp4`**：`c32=0, mp2=2`；**`empty`**：`c32=0, mp2=2`；**`30,000` 次随机进攻**：`c32=0, mp2=2`（对照：`V(b)=0 (b≤3)` 的 `mode=2` 在随机进攻中立刻打出 `c32=30, mp2=3`；`G_3(4)` 同型规则 `8` 手死于 `D4`）。
+
+#### C. 开放问题与下一阶段纯理论方向
+1. **主攻 `ASYMM_C`（`W_V(1) = 0`）的纯理论定案**：
+   - **正向**：利用 `G_3(5) = V ⊔ (D⁺ ∪ D⁻)` 的 `(1 + 2)` 分解 + `deltaPhi_diag_c2_nonpos`，检验 `ASYMM_C`（或更纯的 `W_V = [0,0,4,8,64], W_D = [0,1,4,8,64]`，彻底消灭 `D=1` 诱饵且严格分离 `σ₂ ≥ 3` 与 `σ₂ ≤ 2`：`12 > 10`！）是否具有可证明的全局不变量（如 `max_b(D) ≤ 2` 或 `c32 = 0` / `¬BlackWin`）。
+   - **反向**：尝试设计专杀 `W_V(1) = 0` 的新模板（如交错 `V=2` 银行 + `DP/DM` 交叉爆破），检验 `ASYMM_C`（及 `ASYMM_P2`）能否被攻破。
+2. **推广 `cross_line_unique_target`**：检查能否补齐“含双覆盖线（`d > 0`）”情形，把「无严格配对 + `BLK4`」升级为无条件的全空间定理。

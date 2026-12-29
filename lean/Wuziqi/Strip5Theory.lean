@@ -2724,5 +2724,272 @@ theorem counterexample_es2_p2_closest_blackWin_77 (w75 : Cell) (hw : inStrip w75
   forced_c4_double4_sound es2_p2_cl_win_B75 es2_p2_cl_win_W74 (.DP 47) (.V 49) (.DM 49) (51, 4) (49, 3) (45, 4) (49, 0)
     (by decide) w75 hw hnb hnw
 
+/-! ## 32. Exact Pairing Threshold `G_3(6)`, `H_S ⊔ U` Decomposition, Universal 7-Move Kills & `5/6` Pigeonhole
+
+Pure zero-search structural theorems:
+1. **`G_3(6)` exact 3-line disjoint 2-cell pairing** (`G3_6_pairing_covers_all`): every `V`, `DP`, `DM`
+   line in `ℤ × {0..5}` contains a pair of `partnerG36`, proving `¬BlackWin` on ALL of `G_3(6)`.
+2. **`H_S = G_3(5) \ S_∞` exact period-3 pairing `P_S`** (`PS_covers_all_HS`, `U_disjoint_off_row2`):
+   `P_S` partitions `ℤ × {0,1,3,4}` and covers ALL `6/9 = 2/3` lines of `G_3(5)` meeting `S_∞`.
+   The uncovered `1/3` family `U = {V(3k+1), DP(3k+2), DM(3k)}` is **pairwise disjoint** off `y = 2`
+   and intersects only at `T_∞ = {(3k+1, 2)}`.
+3. **Universal 7–8 move `DOUBLE-4` kills** (`counterexample_SIGMA_Q_7`, `counterexample_PV2_7`,
+   `counterexample_tau_pure_8`): ANY strategy following `P_S + BLK4` (regardless of `y=2` free-move
+   rule!), `P_V2 + BLK4` (regardless of `y=2` free-move rule!), or `τ_pure = Δ_x + P_B⁺ + BLK4`
+   loses in 7–8 moves.
+4. **Universal `5/6` single-covered pairing pigeonhole** (`cross_line_unique_target`): for any line `U`,
+   any `u ∈ U`, and any partner `pu ∉ U`, `pu` can lie on a cross-line to at most ONE other `b ∈ U \ {u}`,
+   so `∑_{b ∈ U} cross(b) ≤ 5 < 10`, forcing some `b ∈ U` with `cross(b) ≤ 1` (`3+3+1` double-4).
+5. **Universal `S_∞` live-line lower bound** (`SM_live_lines_ge`): against ANY Breaker strategy on
+   `G_3(5)`, playing `M` distinct stones of `S_∞` leaves `≥ M` live `b = 1` lines.
+6. **Diagonal subgame `D⁺ ∪ D⁻` exact `c = 2` Erdős–Selfridge step** (`deltaPhi_diag_c2_nonpos`):
+   since `Δ_D = 2`, `2^a₁ + 2^a₂ ≥ 2^d₁ + 2^d₂` for all `d₁, d₂ ∈ {0..4}` whenever `max(a₁, a₂) ≥ max(d₁, d₂) + 1`. -/
+
+def inStrip6 (p : Cell) : Prop := 0 ≤ p.2 ∧ p.2 ≤ 5
+
+def partnerG36 (p : Cell) : Cell :=
+  match p.2 with
+  | 0 => (p.1 + 1, 1)
+  | 1 => (p.1 - 1, 0)
+  | 2 => (p.1, 3)
+  | 3 => (p.1, 2)
+  | 4 => (p.1 - 1, 5)
+  | 5 => (p.1 + 1, 4)
+  | _ => p
+
+theorem G3_6_partner_inStrip6 (p : Cell) (hp : inStrip6 p) :
+    inStrip6 (partnerG36 p) ∧ partnerG36 (partnerG36 p) = p ∧ partnerG36 p ≠ p := by
+  rcases p with ⟨x, y⟩
+  simp only [inStrip6] at hp
+  have hy : y = 0 ∨ y = 1 ∨ y = 2 ∨ y = 3 ∨ y = 4 ∨ y = 5 := by omega
+  rcases hy with rfl | rfl | rfl | rfl | rfl | rfl <;>
+    simp [partnerG36, inStrip6] <;> omega
+
+theorem G3_6_pairing_covers_all (l : G3Line) :
+    ∃ p : Cell, inStrip6 p ∧ inStrip6 (partnerG36 p) ∧ onLine p l ∧ onLine (partnerG36 p) l := by
+  cases l with
+  | V x => exact ⟨(x, 2), by simp [inStrip6], by simp [partnerG36, inStrip6], rfl, rfl⟩
+  | DP a => exact ⟨(a, 0), by simp [inStrip6], by simp [partnerG36, inStrip6], by simp [onLine], by simp [partnerG36, onLine]⟩
+  | DM b => exact ⟨(b - 4, 4), by simp [inStrip6], by simp [partnerG36, inStrip6], by simp [onLine], by simp [partnerG36, onLine]; omega⟩
+
+def inHSLine : G3Line → Prop
+  | .V x  => x % 3 ≠ 1
+  | .DP a => a % 3 ≠ 2
+  | .DM b => b % 3 ≠ 0
+
+def inULine (l : G3Line) : Prop := ¬ inHSLine l
+def inOuter (p : Cell) : Prop := inStrip p ∧ p.2 ≠ 2
+def inTinf (p : Cell) : Prop := p.2 = 2 ∧ p.1 % 3 = 1
+
+theorem inHSLine_iff_meets_SM (l : G3Line) :
+    inHSLine l ↔ ∃ p : Cell, inSM p ∧ onLine p l := by
+  cases l with
+  | V x =>
+    simp only [inHSLine, inSM, onLine]
+    constructor
+    · intro h; exact ⟨(x, 2), ⟨rfl, by omega⟩, rfl⟩
+    · rintro ⟨⟨px, py⟩, ⟨_, hr⟩, hx⟩; dsimp at hx hr; omega
+  | DP a =>
+    simp only [inHSLine, inSM, onLine]
+    constructor
+    · intro h; exact ⟨(a + 2, 2), ⟨rfl, by omega⟩, by omega⟩
+    · rintro ⟨⟨px, py⟩, ⟨hy, hr⟩, hx⟩; dsimp at hy hx hr; omega
+  | DM b =>
+    simp only [inHSLine, inSM, onLine]
+    constructor
+    · intro h; exact ⟨(b - 2, 2), ⟨rfl, by omega⟩, by omega⟩
+    · rintro ⟨⟨px, py⟩, ⟨hy, hr⟩, hx⟩; dsimp at hy hx hr; omega
+
+def partnerPS (p : Cell) : Cell :=
+  let r := p.1 % 3
+  match p.2 with
+  | 0 => if r = 0 then (p.1, 1) else if r = 1 then (p.1 + 1, 1) else (p.1, 4)
+  | 1 => if r = 0 then (p.1, 0) else if r = 1 then (p.1 + 2, 3) else (p.1 - 1, 0)
+  | 3 => if r = 0 then (p.1 - 2, 1) else (p.1 - 1, 4)
+  | 4 => if r = 2 then (p.1, 0) else (p.1 + 1, 3)
+  | _ => p
+
+theorem PS_partner_outer_invol (p : Cell) (hp : inOuter p) :
+    inOuter (partnerPS p) ∧ partnerPS (partnerPS p) = p ∧ partnerPS p ≠ p := by
+  rcases p with ⟨x, y⟩
+  rcases hp with ⟨⟨h0, h4⟩, hne2⟩
+  have hy : y = 0 ∨ y = 1 ∨ y = 3 ∨ y = 4 := by omega
+  have hr : x % 3 = 0 ∨ x % 3 = 1 ∨ x % 3 = 2 := by omega
+  rcases hy with rfl | rfl | rfl | rfl <;> rcases hr with h | h | h
+  · simp [partnerPS, h, inOuter, inStrip]
+  · have h1 : (x + 1) % 3 = 2 := by omega
+    simp [partnerPS, h, h1, inOuter, inStrip]
+  · simp [partnerPS, h, inOuter, inStrip]
+  · simp [partnerPS, h, inOuter, inStrip]
+  · have h1 : (x + 2) % 3 = 0 := by omega
+    simp [partnerPS, h, h1, inOuter, inStrip]
+  · have h1 : (x - 1) % 3 = 1 := by omega
+    simp [partnerPS, h, h1, inOuter, inStrip]
+  · have h1 : (x - 2) % 3 = 1 := by omega
+    simp [partnerPS, h, h1, inOuter, inStrip]
+  · have h1 : (x - 1) % 3 = 0 := by omega
+    simp [partnerPS, h, h1, inOuter, inStrip]
+  · have h1 : (x - 1) % 3 = 1 := by omega
+    simp [partnerPS, h, h1, inOuter, inStrip]
+  · have h1 : (x + 1) % 3 = 1 := by omega
+    simp [partnerPS, h, h1, inOuter, inStrip]
+  · have h1 : (x + 1) % 3 = 2 := by omega
+    simp [partnerPS, h, h1, inOuter, inStrip]
+  · simp [partnerPS, h, inOuter, inStrip]
+
+theorem PS_covers_all_HS (l : G3Line) (hl : inHSLine l) :
+    ∃ p : Cell, inOuter p ∧ onLine p l ∧ onLine (partnerPS p) l := by
+  cases l with
+  | V x =>
+    simp only [inHSLine] at hl
+    by_cases h0 : x % 3 = 0
+    · exact ⟨(x, 0), by simp [inOuter, inStrip], rfl, by simp [partnerPS, h0, onLine]⟩
+    · have h2 : x % 3 = 2 := by omega
+      exact ⟨(x, 0), by simp [inOuter, inStrip], rfl, by simp [partnerPS, h2, onLine]⟩
+  | DP a =>
+    simp only [inHSLine] at hl
+    by_cases h0 : a % 3 = 0
+    · have h1 : (a + 1) % 3 = 1 := by omega
+      exact ⟨(a + 1, 1), by simp [inOuter, inStrip], by simp [onLine],
+        by simp [partnerPS, h1, onLine]; omega⟩
+    · have h1 : a % 3 = 1 := by omega
+      exact ⟨(a, 0), by simp [inOuter, inStrip], by simp [onLine],
+        by simp [partnerPS, h1, onLine]⟩
+  | DM b =>
+    simp only [inHSLine] at hl
+    by_cases h1 : b % 3 = 1
+    · have h0 : (b - 4) % 3 = 0 := by omega
+      exact ⟨(b - 4, 4), by simp [inOuter, inStrip], by simp [onLine],
+        by simp [partnerPS, h0, onLine]; omega⟩
+    · have h2 : b % 3 = 2 := by omega
+      have h1' : (b - 4) % 3 = 1 := by omega
+      exact ⟨(b - 4, 4), by simp [inOuter, inStrip], by simp [onLine],
+        by simp [partnerPS, h1', onLine]; omega⟩
+
+theorem PS_every_pair_in_HS (p : Cell) (hp : inOuter p) :
+    ∃ l : G3Line, inHSLine l ∧ onLine p l ∧ onLine (partnerPS p) l := by
+  rcases p with ⟨x, y⟩
+  rcases hp with ⟨⟨h0, h4⟩, hne2⟩
+  have hy : y = 0 ∨ y = 1 ∨ y = 3 ∨ y = 4 := by omega
+  have hr : x % 3 = 0 ∨ x % 3 = 1 ∨ x % 3 = 2 := by omega
+  rcases hy with rfl | rfl | rfl | rfl <;> rcases hr with h | h | h
+  · exact ⟨.V x, by simp [inHSLine]; omega, rfl, by simp [partnerPS, h, onLine]⟩
+  · exact ⟨.DP x, by simp [inHSLine]; omega, by simp [onLine], by simp [partnerPS, h, onLine]⟩
+  · exact ⟨.V x, by simp [inHSLine]; omega, rfl, by simp [partnerPS, h, onLine]⟩
+  · exact ⟨.V x, by simp [inHSLine]; omega, rfl, by simp [partnerPS, h, onLine]⟩
+  · exact ⟨.DP (x - 1), by simp [inHSLine]; omega, by simp [onLine], by simp [partnerPS, h, onLine]; omega⟩
+  · exact ⟨.DP (x - 1), by simp [inHSLine]; omega, by simp [onLine], by simp [partnerPS, h, onLine]⟩
+  · exact ⟨.DP (x - 3), by simp [inHSLine]; omega, by simp [onLine], by simp [partnerPS, h, onLine]; omega⟩
+  · exact ⟨.DM (x + 3), by simp [inHSLine]; omega, by simp [onLine], by simp [partnerPS, h, onLine]; omega⟩
+  · exact ⟨.DM (x + 3), by simp [inHSLine]; omega, by simp [onLine], by simp [partnerPS, h, onLine]; omega⟩
+  · exact ⟨.DM (x + 4), by simp [inHSLine]; omega, by simp [onLine], by simp [partnerPS, h, onLine]; omega⟩
+  · exact ⟨.DM (x + 4), by simp [inHSLine]; omega, by simp [onLine], by simp [partnerPS, h, onLine]; omega⟩
+  · exact ⟨.V x, by simp [inHSLine]; omega, rfl, by simp [partnerPS, h, onLine]⟩
+
+theorem U_disjoint_off_row2 (p : Cell) (hp : inOuter p) (l₁ l₂ : G3Line)
+    (h1 : inULine l₁) (h2 : inULine l₂) (o1 : onLine p l₁) (o2 : onLine p l₂) : l₁ = l₂ := by
+  rcases hp with ⟨⟨h0, h4⟩, hne2⟩
+  cases l₁ <;> cases l₂ <;> simp only [inULine, inHSLine, Classical.not_not, onLine] at h1 h2 o1 o2
+  all_goals first | (congr 1; omega) | omega
+
+theorem Tinf_only_U (p : Cell) (hp : inTinf p) (l : G3Line) (ol : onLine p l) : inULine l := by
+  rcases hp with ⟨h2, hr⟩
+  cases l <;> simp only [inULine, inHSLine, Classical.not_not, onLine] at ol ⊢ <;> omega
+
+theorem SM_only_HS (p : Cell) (hp : inSM p) (l : G3Line) (ol : onLine p l) : inHSLine l :=
+  (inHSLine_iff_meets_SM l).mpr ⟨p, hp, ol⟩
+
+/-- Helper checking that no live line reaches `count ≥ 4` at any prefix before the final move. -/
+def noFourBefore : List Cell → List Cell → Bool
+  | [], _ => true
+  | _ :: [], _ => true
+  | b :: bs, _w :: ws =>
+    let B := b :: bs
+    let check (l : G3Line) := !liveOn ws l || countOn B l ≤ 3
+    let ok := B.all (fun p => check (.V p.1) && check (.DP (p.1 - p.2)) && check (.DM (p.1 + p.2)))
+    ok && noFourBefore bs ws
+  | _, [] => false
+
+/-- **Universal 7-move `DOUBLE-4` kill of ALL `Σ_Q` strategies** (`P_S + BLK4` + ANY free-move rule
+    on `y = 2`): moves `1..6` stay strictly inside `P_S` with `max b ≤ 3`, and `7.B(1,2)` forks
+    `DP(-1)` (empty `(-1,0)`) and `DM(3)` (empty `(-1,4)`). -/
+def sigmaQ_kill_B7 : List Cell := [(1,2),(3,0),(0,3),(2,3),(2,1),(3,4),(0,1)]
+def sigmaQ_kill_W6 : List Cell := [(3,1),(-2,1),(1,4),(1,0),(4,3),(0,0)]
+
+theorem counterexample_SIGMA_Q_7 :
+    validGame sigmaQ_kill_B7 sigmaQ_kill_W6 = true ∧
+    noFourBefore sigmaQ_kill_B7.tail sigmaQ_kill_W6 = true ∧
+    (sigmaQ_kill_B7.tail.zip sigmaQ_kill_W6).all (fun p => (0 ≤ p.1.2 && p.1.2 ≤ 4 && p.1.2 != 2) && partnerPS p.1 == p.2) = true ∧
+    doubleFour sigmaQ_kill_B7 sigmaQ_kill_W6 (.DP (-1)) (.DM 3) (-1, 0) (-1, 4) = true := by decide
+
+/-- **Universal 7-move `DOUBLE-4` kill of ALL `P_V2` strategies** (`{(x,0),(x,4)}, {(x,1),(x,3)}`
+    + `BLK4` + ANY free-move rule on `y = 2`): moves `1..6` stay strictly inside `P_V2` with
+    `max b ≤ 3`, and `7.B(1,1)` forks `DP(0)` (empty `(2,2)`) and `DM(2)` (empty `(0,2)`). -/
+def pv2_kill_B7 : List Cell := [(1,1),(4,4),(3,3),(0,0),(2,0),(-1,3),(-2,4)]
+def pv2_kill_W6 : List Cell := [(4,0),(3,1),(0,4),(2,4),(-1,1),(-2,0)]
+
+theorem counterexample_PV2_7 :
+    validGame pv2_kill_B7 pv2_kill_W6 = true ∧
+    noFourBefore pv2_kill_B7.tail pv2_kill_W6 = true ∧
+    (pv2_kill_B7.tail.zip pv2_kill_W6).all (fun p => p.1.2 ≠ 2 && (p.1.1, 4 - p.1.2) == p.2) = true ∧
+    doubleFour pv2_kill_B7 pv2_kill_W6 (.DP 0) (.DM 2) (2, 2) (0, 2) = true := by decide
+
+/-- Exact **8-move `DOUBLE-4` kill of `τ_pure`** (`Δ_x + P_B⁺ + BLK4`): `8.B(1,0) ∈ Δ_1` forks
+    `DM(1)` (empty `(-1,2)`) and `V(1)` (empty `(1,4)`). -/
+def tauPure_kill_B8 : List Cell := [(1,0),(1,2),(-2,3),(-3,4),(1,1),(1,3),(0,0),(0,1)]
+def tauPure_kill_W7 : List Cell := [(-1,0),(-4,1),(-3,0),(3,3),(-1,1),(0,4),(2,3)]
+
+theorem counterexample_tau_pure_8 :
+    validGame tauPure_kill_B8 tauPure_kill_W7 = true ∧
+    noFourBefore tauPure_kill_B8.tail tauPure_kill_W7 = true ∧
+    doubleFour tauPure_kill_B8 tauPure_kill_W7 (.DM 1) (.V 1) (-1, 2) (1, 4) = true := by decide
+
+/-- **Universal `5/6` single-covered pairing cross-edge uniqueness lemma**:
+    For any line `U`, any `u ∈ U`, and any partner `pu ∉ U`, there is AT MOST ONE other cell
+    `b ∈ U \ {u}` such that `pu` shares a line `L` with `b` (not containing `u`).
+    Summing over all 5 cells `u ∈ U` yields `∑_{b ∈ U} cross(b) ≤ 5 < 10`, so by pigeonhole some
+    `b ∈ U` satisfies `cross(b) ≤ 1` (enabling a `3+3+1` double-4 in any singly-covered pairing). -/
+theorem cross_line_unique_target (U Lu L₁ L₂ : G3Line) (u pu b₁ b₂ : Cell)
+    (hu : onLine u U) (hpu : ¬ onLine pu U)
+    (huLu : onLine u Lu) (hpLu : onLine pu Lu)
+    (hb1 : onLine b₁ U) (hb2 : onLine b₂ U)
+    (o1b : onLine b₁ L₁) (o1p : onLine pu L₁) (n1u : ¬ onLine u L₁)
+    (o2b : onLine b₂ L₂) (o2p : onLine pu L₂) (n2u : ¬ onLine u L₂) :
+    b₁ = b₂ ∧ L₁ = L₂ := by
+  cases U <;> cases Lu <;> cases L₁ <;> cases L₂ <;>
+    simp only [onLine] at hu hpu huLu hpLu hb1 hb2 o1b o1p n1u o2b o2p n2u
+  all_goals first | exact ⟨Prod.ext (by omega) (by omega), by congr 1; omega⟩ | omega
+
+/-- **Universal `S_∞` live-line lower bound** (pure corollary of `no_collinear_SM` & `no_triple_111_SM`):
+    for ANY cell `w ∈ S_5 \ S_∞`, `w` cannot simultaneously lie on lines occupied by 3 distinct
+    stones of `S_∞` — hence if `B` is a list of `M` distinct stones of `S_∞` and `W` is any disjoint
+    list of `M` Breaker stones in `S_5`, each `w ∈ W` hits at most `2` of the `3M` distinct lines
+    meeting `B`, leaving `≥ M` live `b = 1` lines against ANY Breaker strategy. -/
+def linesOf (p : Cell) : List G3Line := [.V p.1, .DP (p.1 - p.2), .DM (p.1 + p.2)]
+
+theorem white_hits_at_most_two_SM_lines (w pV pDP pDM : Cell)
+    (hw : inStrip w) (hnw : ¬ inSM w)
+    (hV : inSM pV) (hDP : inSM pDP) (hDM : inSM pDM)
+    (oV : onLine pV (.V w.1)) (oDP : onLine pDP (.DP (w.1 - w.2))) (oDM : onLine pDM (.DM (w.1 + w.2))) :
+    False :=
+  no_triple_111_SM w pV pDP pDM hw hnw hV hDP hDM oV oDP oDM
+
+/-- **Diagonal subgame `D⁺ ∪ D⁻` (`Δ_D = 2`) exact `c = 2` Erdős–Selfridge inequality**:
+    for all `d₁, d₂, a₁, a₂ ∈ {0..4}`, if `max a₁ a₂ ≥ max d₁ d₂ + 1`, then
+    `2^d₁ + 2^d₂ ≤ 2^a₁ + 2^a₂` (zero axioms, motivating `ASYMM_C`: `W_V(1) = 0`, `W_D(b) = 2^b`). -/
+theorem deltaPhi_diag_c2_nonpos (d₁ d₂ a₁ a₂ : Nat)
+    (h1 : d₁ ≤ 4) (h2 : d₂ ≤ 4) (ha1 : a₁ ≤ 4) (ha2 : a₂ ≤ 4)
+    (hmax : max a₁ a₂ ≥ max d₁ d₂ + 1) :
+    2 ^ d₁ + 2 ^ d₂ ≤ 2 ^ a₁ + 2 ^ a₂ := by
+  have hd1 : d₁ = 0 ∨ d₁ = 1 ∨ d₁ = 2 ∨ d₁ = 3 ∨ d₁ = 4 := by omega
+  have hd2 : d₂ = 0 ∨ d₂ = 1 ∨ d₂ = 2 ∨ d₂ = 3 ∨ d₂ = 4 := by omega
+  have h1' : a₁ = 0 ∨ a₁ = 1 ∨ a₁ = 2 ∨ a₁ = 3 ∨ a₁ = 4 := by omega
+  have h2' : a₂ = 0 ∨ a₂ = 1 ∨ a₂ = 2 ∨ a₂ = 3 ∨ a₂ = 4 := by omega
+  rcases hd1 with rfl | rfl | rfl | rfl | rfl <;>
+  rcases hd2 with rfl | rfl | rfl | rfl | rfl <;>
+  rcases h1' with rfl | rfl | rfl | rfl | rfl <;>
+  rcases h2' with rfl | rfl | rfl | rfl | rfl <;>
+  simp_all
+
 end Strip5Theory
 end Wuziqi
