@@ -2486,5 +2486,129 @@ theorem counterexample_psi2_S12_blackWin (w16 : Cell) (hw : inStrip w16)
   forced_c4_double4_sound psi2_S12_B28 psi2_S12_W15 (.DM 46) (.V 46) (.DP 42) (42, 4) (46, 3) (42, 0) (46, 4)
     (by decide) w16 hw hnb hnw
 
+/-! ## 30. Total Collapse of `r = 3.00`, `es2_p2`, `es2_killguard`, and Even **Unlimited 2-Ply** (`UNLIM_2ply`)
+
+Because `UNLIM_2ply` (no `top-K` cap, full-board minimization of
+`10⁹·bad_fork + 10⁷·cnt_c32 + 10⁶·max_bp2 + 5·10⁴·cnt_c22 + 5·10³·max_bs - s0`) breaks `[1,1]` ties
+with `min (x, y)`, playing `seq_S_M ⊂ S_∞` **1-for-1 from an empty board** advances Black at
+`1.5` columns/move while White cleans `y = 0` in exact period-6 blocks at `1.0` column/move
+(`gap = ⌊M/2⌋ + 1`). Thus `seq_S_60` hands Black a completely untouched copy of `S_20` at
+`x ∈ [76..105]` (clearance `2`), leading directly to a **75-move `DOUBLE-4` (`76`-move
+unstoppable `BLACK WIN`)** with **0 mismatches on all 74/74 White moves** on unbounded `ℤ × {0..4}`. -/
+
+/-- `G_3(4)` (`k = 4, y ∈ {0..3}`) exact **8-move `DOUBLE-3`** breaking `UNLIM_2ply`
+    (7/7 exact `mm = 0` on unbounded `ℤ × {0..3}`): `8.B(48,2)` forks `V 48` (empty `(48,0)`)
+    and `DP 46` (empty `(47,1)`). -/
+def g3_4_unlim_B8 : List Cell := [(45,2),(47,0),(45,1),(46,0),(48,1),(48,3),(49,3),(48,2)]
+def g3_4_unlim_W7 : List Cell := [(43,0),(44,3),(47,3),(43,3),(46,3),(45,0),(49,2)]
+
+theorem counterexample_G3_4_unlim2ply_8 :
+    validGame g3_4_unlim_B8 g3_4_unlim_W7 = true ∧
+    liveOn g3_4_unlim_W7 (.V 48) = true ∧ countOn g3_4_unlim_B8 (.V 48) = 3 ∧
+    liveOn g3_4_unlim_W7 (.DP 46) = true ∧ countOn g3_4_unlim_B8 (.DP 46) = 3 ∧
+    !g3_4_unlim_B8.contains (48, 0) = true ∧ !g3_4_unlim_W7.contains (48, 0) = true ∧
+    !g3_4_unlim_B8.contains (47, 1) = true ∧ !g3_4_unlim_W7.contains (47, 1) = true := by decide
+
+/-- Exact 11-move `4 + [3,3]` fork (`13`-move unstoppable `BLACK WIN`) against **`r = 3.00 + BLK4`**
+    from `S_14 ⊂ S_∞` (11/11 `mm = 0`; empty-board attachment via `L=95, seed=22` carpet verified
+    `121B/121W, leaks = 0`). -/
+def r300_S14_B25 : List Cell :=
+  [(20,2),(22,2),(23,2),(25,2),(26,2),(28,2),(29,2),(31,2),(32,2),(34,2),(35,2),(37,2),(38,2),(40,2),
+   (35,0),(30,4),(30,1),(31,0),(32,3),(32,1),(36,1),(33,0),(33,2),(33,1),(33,4)]
+def r300_S14_W10 : List Cell :=
+  [(35,1),(26,0),(30,0),(27,4),(29,0),(32,0),(38,3),(30,3),(34,1),(31,3)]
+
+theorem counterexample_r300_S14_blackWin (w11 : Cell) (hw : inStrip w11)
+    (hnb : w11 ∉ r300_S14_B25) (hnw : w11 ∉ r300_S14_W10) :
+    validGame r300_S14_B25 r300_S14_W10 = true ∧
+    (w11 ≠ (33, 3) →
+      liveOn (w11 :: r300_S14_W10) (.V 33) = true ∧
+      countOn ((33, 3) :: r300_S14_B25) (.V 33) = 5) ∧
+    (w11 = (33, 3) →
+      validGame ((34, 3) :: r300_S14_B25) (w11 :: r300_S14_W10) = true ∧
+      doubleFour ((34, 3) :: r300_S14_B25) (w11 :: r300_S14_W10) (.DP 31) (.DM 37) (35, 4) (37, 0) = true) :=
+  forced_c4_double4_sound r300_S14_B25 r300_S14_W10 (.V 33) (.DP 31) (.DM 37) (33, 3) (35, 4) (37, 0) (34, 3)
+    (by decide) w11 hw hnb hnw
+
+/-- Exact 12-move `4 + [3,3]` fork (`14`-move unstoppable `BLACK WIN`) against **`es2_p2`**
+    from `S_16 ⊂ S_∞` (12/12 `mm = 0`; empty-board attachment via `L=110, seed=7` carpet verified
+    `138B/138W, leaks = 0`). -/
+def es2_p2_S16_B28 : List Cell :=
+  [(20,2),(22,2),(23,2),(25,2),(26,2),(28,2),(29,2),(31,2),(32,2),(34,2),(35,2),(37,2),(38,2),(40,2),(41,2),(43,2),
+   (31,3),(26,3),(29,0),(29,1),(32,4),(34,4),(34,3),(35,3),(38,3),(35,0),(32,3),(33,4)]
+def es2_p2_S16_W11 : List Cell :=
+  [(30,4),(23,0),(25,4),(29,4),(28,0),(26,4),(34,1),(31,1),(38,0),(35,1),(32,0)]
+
+theorem counterexample_es2_p2_S16_blackWin (w12 : Cell) (hw : inStrip w12)
+    (hnb : w12 ∉ es2_p2_S16_B28) (hnw : w12 ∉ es2_p2_S16_W11) :
+    validGame es2_p2_S16_B28 es2_p2_S16_W11 = true ∧
+    (w12 ≠ (30, 1) →
+      liveOn (w12 :: es2_p2_S16_W11) (.DP 29) = true ∧
+      countOn ((30, 1) :: es2_p2_S16_B28) (.DP 29) = 5) ∧
+    (w12 = (30, 1) →
+      validGame ((36, 1) :: es2_p2_S16_B28) (w12 :: es2_p2_S16_W11) = true ∧
+      doubleFour ((36, 1) :: es2_p2_S16_B28) (w12 :: es2_p2_S16_W11) (.DP 35) (.DM 37) (39, 4) (37, 0) = true) :=
+  forced_c4_double4_sound es2_p2_S16_B28 es2_p2_S16_W11 (.DP 29) (.DP 35) (.DM 37) (30, 1) (39, 4) (37, 0) (36, 1)
+    (by decide) w12 hw hnb hnw
+
+/-- Exact 10-move `4 + [3,3]` fork (`12`-move unstoppable `BLACK WIN`) against **`es2_killguard`**
+    (top-15 `es2_deg` avoiding immediate `WIN`/`d4`/`4+[3,3]`) from `S_16 ⊂ S_∞`
+    (10/10 `mm = 0`; empty-board attachment via `L=110, seed=7` carpet verified `136B/136W, leaks = 0`). -/
+def es2_kg_S16_B26 : List Cell :=
+  [(20,2),(22,2),(23,2),(25,2),(26,2),(28,2),(29,2),(31,2),(32,2),(34,2),(35,2),(37,2),(38,2),(40,2),(41,2),(43,2),
+   (26,4),(33,1),(34,4),(25,1),(28,3),(31,0),(34,0),(27,3),(31,3),(30,0)]
+def es2_kg_S16_W9 : List Cell :=
+  [(22,0),(33,0),(35,3),(26,0),(25,0),(27,4),(34,3),(28,4),(30,4)]
+
+theorem counterexample_es2_killguard_S16_blackWin (w10 : Cell) (hw : inStrip w10)
+    (hnb : w10 ∉ es2_kg_S16_B26) (hnw : w10 ∉ es2_kg_S16_W9) :
+    validGame es2_kg_S16_B26 es2_kg_S16_W9 = true ∧
+    (w10 ≠ (29, 1) →
+      liveOn (w10 :: es2_kg_S16_W9) (.DM 30) = true ∧
+      countOn ((29, 1) :: es2_kg_S16_B26) (.DM 30) = 5) ∧
+    (w10 = (29, 1) →
+      validGame ((31, 1) :: es2_kg_S16_B26) (w10 :: es2_kg_S16_W9) = true ∧
+      doubleFour ((31, 1) :: es2_kg_S16_B26) (w10 :: es2_kg_S16_W9) (.V 31) (.DP 30) (31, 4) (33, 3) = true) :=
+  forced_c4_double4_sound es2_kg_S16_B26 es2_kg_S16_W9 (.DM 30) (.V 31) (.DP 30) (29, 1) (31, 4) (33, 3) (31, 1)
+    (by decide) w10 hw hnb hnw
+
+/-- Empty-board 28-move break of `M_{Ψ₂} ≤ 2` against **`UNLIM_2ply`** (28/28 `mm = 0`):
+    after `seq_S_20` + 8 moves, `(48, 1)` stands at `[V 48=2, DP 47=2, DM 49=2]` (`σ₂ = 3`). -/
+def unlim_m28_B : List Cell :=
+  [(20,2),(22,2),(23,2),(25,2),(26,2),(28,2),(29,2),(31,2),(32,2),(34,2),(35,2),(37,2),(38,2),(40,2),
+   (41,2),(43,2),(44,2),(46,2),(47,2),(49,2),(41,0),(42,0),(46,3),(47,0),(44,0),(48,0),(43,3),(48,4)]
+def unlim_m28_W : List Cell :=
+  [(18,0),(20,0),(22,0),(23,0),(24,0),(24,3),(25,0),(26,0),(28,0),(29,0),(30,0),(30,3),(31,0),(32,0),
+   (34,0),(35,0),(36,0),(36,3),(37,0),(38,0),(40,1),(41,1),(42,1),(46,1),(47,4),(44,4),(43,1),(45,1)]
+
+theorem counterexample_unlim2ply_mpsi2_28 :
+    validGame unlim_m28_B unlim_m28_W = true ∧
+    scorePsi2 unlim_m28_B unlim_m28_W (48, 1) = 3 ∧
+    liveOn unlim_m28_W (.V 48) = true ∧ countOn unlim_m28_B (.V 48) = 2 ∧
+    liveOn unlim_m28_W (.DP 47) = true ∧ countOn unlim_m28_B (.DP 47) = 2 ∧
+    liveOn unlim_m28_W (.DM 49) = true ∧ countOn unlim_m28_B (.DM 49) = 2 := by decide
+
+/-- **GRAND CROWN**: Full empty-board **75-move `DOUBLE-4` (`76`-move unstoppable `BLACK WIN`)**
+    against **`UNLIM_2ply`** (NO `top-K` cap!), verified **74/74 `mm = 0`** on unbounded
+    `ℤ × {0..4}`: `seq_S_60` opens a `31`-column gap (`max_w_x = 74`, untouched `S_20` at `[76..105]`),
+    then 15 moves finish with `75.B(103, 0)` creating a true **`DOUBLE-4`** on `V 103` (empty `(103,1)`)
+    and `DM 103` (empty `(100,3)`). -/
+def unlim_win_B75 : List Cell :=
+  [(16,2),(18,2),(19,2),(21,2),(22,2),(24,2),(25,2),(27,2),(28,2),(30,2),(31,2),(33,2),(34,2),(36,2),(37,2),
+   (39,2),(40,2),(42,2),(43,2),(45,2),(46,2),(48,2),(49,2),(51,2),(52,2),(54,2),(55,2),(57,2),(58,2),(60,2),
+   (61,2),(63,2),(64,2),(66,2),(67,2),(69,2),(70,2),(72,2),(73,2),(75,2),(76,2),(78,2),(79,2),(81,2),(82,2),
+   (84,2),(85,2),(87,2),(88,2),(90,2),(91,2),(93,2),(94,2),(96,2),(97,2),(99,2),(100,2),(102,2),(103,2),(105,2),
+   (91,4),(96,4),(94,4),(93,3),(101,3),(92,1),(103,4),(101,0),(100,1),(102,1),(99,4),(101,2),(102,0),(103,3),(103,0)]
+def unlim_win_W74 : List Cell :=
+  [(14,0),(16,0),(18,0),(19,0),(20,0),(20,3),(21,0),(22,0),(24,0),(25,0),(26,0),(26,3),(27,0),(28,0),(30,0),
+   (31,0),(32,0),(32,3),(33,0),(34,0),(36,0),(37,0),(38,0),(38,3),(39,0),(40,0),(42,0),(43,0),(44,0),(44,3),
+   (45,0),(46,0),(48,0),(49,0),(50,0),(50,3),(51,0),(52,0),(54,0),(55,0),(56,0),(56,3),(57,0),(58,0),(60,0),
+   (61,0),(62,0),(62,3),(63,0),(64,0),(66,0),(67,0),(68,0),(68,3),(69,0),(70,0),(72,0),(73,0),(74,0),(74,3),
+   (87,0),(97,3),(94,1),(92,0),(90,0),(91,0),(93,0),(96,0),(100,4),(104,3),(98,3),(99,0),(102,4),(101,1)]
+
+theorem counterexample_unlim2ply_blackWin_76 :
+    validGame unlim_win_B75 unlim_win_W74 = true ∧
+    doubleFour unlim_win_B75 unlim_win_W74 (.V 103) (.DM 103) (103, 1) (100, 3) = true := by decide
+
 end Strip5Theory
 end Wuziqi

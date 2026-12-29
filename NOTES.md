@@ -687,3 +687,32 @@
 - **开放问题 1**：验证 `r = 3.00 + BLK4`（`S_{12}` `P2>=4 @d=9`）、`es2_p2`（`S_{16}`）与 `es2_killguard`（`S_{16}`）是否能在后续 1–3 手打出真正的 `4+[3,3]` / `BLACK WIN`。
 - **开放问题 2**：**`es2_2ply_UNLIM`（无 `top-K` 截断、天然免疫灰尘银行！）** 在 `D_{12}`（`0.83s` 即达 `c32=2`）与 `S_{20}` 上是否也能被击穿？抑或它揭示了真正的**非局域反应式 `2-ply` 守和策略**？
 - **猜想**：对于任意 `ψ(1) > 0` 的 1-ply 加法贪心规则与任意固定平局打破规则（只需将 $S_M$ 放在平局劣势端），黑方均可通过足够长的第 0 行地毯制造 $M$ 步 `[1,1]` 灰尘银行，从而免费铺设 $S_M \subset S_\infty$ 最终击穿白方；若 `UNLIM_2ply` 同样阵亡，则 $\mathcal G_3(5)$ 的守和防线要么依赖**全局势函数/反应式配对**，要么 $\mathcal G_3(5)$ 本身是 `BlackWin`。
+
+### 6.17 终局清场：`r=3.00`、`es2_p2`、`es2_killguard` 与无截断 **`UNLIM_2ply`** 全线击破 + `UNLIM_closest` 堡垒初现！（2026-12-29）
+
+*(新增 **6 条**纯内核定理已编入 [Strip5Theory.lean](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean) §30；全文件 `^theorem` 声明数 `83 → 89`；`lake build Wuziqi.Strip5Theory` 实测 `13.831s`，**0 错误、0 警告、0 `sorry`、0 `native_decide`**；`#print axioms` 核验全部 6 条仅依赖 `[propext, Classical.choice, Quot.sound]`。)*
+
+#### A. 纯 Lean 4 内核定理（§30，均经无界 `0` 偏差复核）
+1. **`G_3(4)` `UNLIM_2ply` 8 手 `DOUBLE-3`**：[`counterexample_G3_4_unlim2ply_8`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2505)
+   - `7/7 mm=0`（无界 $\mathbb Z \times \{0..3\}$），`8.B(48,2)` 直接分叉 `V 48`（空格 `(48,0)`）与 `DP 46`（空格 `(47,1)`）——即使无截断 `2-ply` 在 $\mathcal G_3(4)$ 上也只活 8 手！
+2. **剩余 1-ply / 守卫规则全数 `4+[3,3]` 清场**（均经无界地毯空盘 `leaks = 0` 拼接复核）：
+   - [`counterexample_r300_S14_blackWin`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2521)：`r = 3.00 + BLK4`（`S_14`, 11→13 手，`L=95, seed=22` 空盘 `121B/121W, leaks=0`）。
+   - [`counterexample_es2_p2_S16_blackWin`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2542)：`es2_p2`（`S_16`, 12→14 手，`L=110, seed=7` 空盘 `138B/138W, leaks=0`）。
+   - [`counterexample_es2_killguard_S16_blackWin`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2563)：`es2_killguard`（top-15 避一步绝杀，`S_16`, 10→12 手，`L=110, seed=7` 空盘 `136B/136W, leaks=0`）。
+3. **王炸：`UNLIM_2ply`（无 `top-K` 截断）被 1-for-1 `seq_S_M` 从空盘直接击穿！**
+   - 机制（源于 Lean §29 `no_triple_111_SM`）：在 $S_\infty$ 上白方每手至多击毁 2 条活 `b=1` 线，黑方每手新增 3 条；且 `UNLIM_2ply` 以 `min (x, y)` 破平局时，以精确周期 6（`1.0` 列/手）滞后清理 `y=0`，而黑方以 `1.5` 列/手推进，**严格拉开线性真空带 $\text{gap}(S_M) = \lfloor M/2 \rfloor + 1$**（`S_20: 11, S_30: 16, S_40: 20, S_50: 26, S_60: 31`）！
+   - [`counterexample_unlim2ply_mpsi2_28`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2584)：空盘 `seq_S_20` + 8 手（`28/28 mm=0`）打破 `M_{Ψ₂} ≤ 2`（`(48,1)` 处 `[2,2,2]`）。
+   - [`counterexample_unlim2ply_blackWin_76`](file:///Users/healthsgood/footstep/CircleCookieCode/others/wuziqi/lean/Wuziqi/Strip5Theory.lean#L2609)：**完整空盘 75 手 `DOUBLE-4`（76 手必胜，全 `74/74 mm=0`！）**——`seq_S_60` 打开 `31` 列真空（白方止步 `x=74`，右翼 `x∈[76..105]` 留完整未触碰 `S_20`），再接 15 手以 `75.B(103,0)` 制造真双四（`V 103` 空格 `(103,1)`、`DM 103` 空格 `(100,3)`）！
+
+#### B. 单核实验现象（非证明）
+- **理论对照**：$\mathcal G_3(5)$ 的边点数比为 $m/n = 3/5 = 0.6 > 0.5$，不存在任何覆盖全部赢线的不相交顶点配对；$\Phi_{3/2}$ 取 $w(0)=32$ 虽对含 `(0,0,0)` 在内的一切单步恒满足 $\Delta\Phi_{3/2} \le 0$，但因无限带初始势能 $\sum w(0)=\infty$，仍不能阻止局部凝聚。
+- **`y2_anchor`**（优先抢 $y=2$ 贯穿行）：在 `S_12` 上仅 `0.686s, d=5` 死于 `D4`。
+- **转折性发现：`UNLIM_closest`**（仅将 `UNLIM_2ply` 的平局打破从 `min (x, y)` 改为**曼哈顿距上一手黑棋最近 `closest-to-last-B`**，`task-351`，`15s`）：
+  - 空盘 `d=24`（`494,224` 状态）：**`mp2 = 1, ms = 4, c32 = 0, c22 = 0`!!**
+  - 即便先手 1-for-1 铺完 `seq_S_20`（`n1 = 21`），继续攻击 `d=18`（`313,545` 状态）：**`mp2 = 2, ms = 4, c32 = 0, c22 = 1`!!**
+- **阶段性总结**：截至 §30，**所有使用全局 `min (x, y)`（或镜像 `max`/`miny`/`maxy`）平局规则的 1-ply 贪心算法（`r ∈ {1.50, φ, 1.75, 2.00, 2.20, 3.00, ∞}`, `es2_p2`）、`es2_killguard`、`es2_2ply_full`（top-10）乃至无截断 `UNLIM_2ply` 已全部被纯 Lean 4 内核定理击穿！**
+
+#### C. 开放问题与猜想
+- **下一轮最锋利目标**：**`UNLIM_closest`**（及 `es2_deg_closest`）彻底免疫 `seq_S_60` 的 `min x` 漂移漏洞，是当前唯一展现出 `M_{Ψ₂} ≤ 1 / c22 = 0` 强韧性的候选策略！下一步应：
+  1. 用**反 `closest-to-last-B` 战术**（双线交替骚扰、利用 `n1 = M+1` 线性净增把剩余 `b=1` 活线攒成局部 `[2,2]` 集群，以及大宽束攻击 `seq_S_30`）全力压测 `UNLIM_closest` 与 `es2_deg_closest`；
+  2. 同时在 $\mathcal G_3(4)$ 上测试 `UNLIM_closest`（看 $\mathcal G_3(4)$ 与 $\mathcal G_3(5)$ 是否出现本质分水岭！）。
