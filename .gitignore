@@ -17,15 +17,33 @@
 *.c.o
 
 # Compiled solver binaries (keep all source files)
+explore/gomoku_explore
+explore/gomoku_v2
 solver/*
-!solver/*.c
-!solver/*.cpp
-!solver/*.h
-!solver/*.hpp
-!solver/*.py
-!solver/*.sh
-!solver/*.md
-!solver/*.tsv
+!explore/gomoku_explore
+explore/gomoku_v2
+solver/*.c
+!explore/gomoku_explore
+explore/gomoku_v2
+solver/*.cpp
+!explore/gomoku_explore
+explore/gomoku_v2
+solver/*.h
+!explore/gomoku_explore
+explore/gomoku_v2
+solver/*.hpp
+!explore/gomoku_explore
+explore/gomoku_v2
+solver/*.py
+!explore/gomoku_explore
+explore/gomoku_v2
+solver/*.sh
+!explore/gomoku_explore
+explore/gomoku_v2
+solver/*.md
+!explore/gomoku_explore
+explore/gomoku_v2
+solver/*.tsv
 !solver/checker-rust-p0/
 
 solver9/*
