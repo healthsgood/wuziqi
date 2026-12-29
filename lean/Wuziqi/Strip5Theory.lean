@@ -2358,5 +2358,133 @@ theorem counterexample_es2_2ply_full_blackWin_50 (w48 : Cell) (hw : inStrip w48)
   forced_c4_double4_sound es2_2ply_win_B48 es2_2ply_win_W47 (.V 65) (.DP 65) (.DM 71) (65, 1) (66, 1) (70, 1) (68, 3)
     (by decide) w48 hw hnb hnw
 
+/-! ## 29. Universal `AP₃`-Free Blind-Spot Template `S_∞` & `r = 1.75`, `r = 2.20`, `psi2_deg` Kills
+
+The infinite row-2 subset `S_∞ = {(x, 2) ∈ ℤ × {0..4} : x % 3 ≠ 1}` (density `2/3`) has:
+1. **Zero collinearity** (`no_collinear_SM`): no two distinct stones of `S_∞` lie on the same
+   `G3Line` (`max b = 1`, `Ψ₂ = 0` everywhere on `ℤ × {0..4}`).
+2. **Zero `[1,1,1]` empty cells** (`no_triple_111_SM`): no empty cell in `ℤ × {0..4}` hits three
+   lines occupied by `S_∞`, so every empty cell scores at most `[1, 1]` (`deg ≤ 2`, `Ψ₂ = 0`).
+
+Combined with a row-0 carpet dust bank (which generates arbitrarily many disjoint `[1,1]` cells
+on the winning side of `min (x, y)`), Black can plant `S_M` of ANY size `M` completely unopposed
+against any greedy 1-ply rule satisfying `ψ(1) > 0` and `min (x, y)` tie-break. -/
+
+def inSM (p : Cell) : Prop := p.2 = 2 ∧ (p.1 % 3 = 0 ∨ p.1 % 3 = 2)
+
+/-- No two distinct stones in `S_∞` share any `V`, `DP`, or `DM` line (`max b = 1`). -/
+theorem no_collinear_SM (p q : Cell) (hp : inSM p) (hq : inSM q) (l : G3Line)
+    (hpl : onLine p l) (hql : onLine q l) : p = q := by
+  rcases hp with ⟨hp2, _⟩
+  rcases hq with ⟨hq2, _⟩
+  cases l with
+  | V x =>
+    simp only [onLine] at hpl hql
+    exact Prod.ext (by omega) (by omega)
+  | DP a =>
+    simp only [onLine] at hpl hql
+    exact Prod.ext (by omega) (by omega)
+  | DM b =>
+    simp only [onLine] at hpl hql
+    exact Prod.ext (by omega) (by omega)
+
+/-- No empty cell in ALL of `ℤ × {0..4}` hits 3 lines containing stones of `S_∞` (`max deg = 2`,
+    so `S_∞` never creates a `[1,1,1]` cell and always loses `[1,1]` tie-breaks to `min x`). -/
+theorem no_triple_111_SM (c pV pDP pDM : Cell)
+    (hc : inStrip c) (hnc : ¬ inSM c)
+    (hV : inSM pV) (hDP : inSM pDP) (hDM : inSM pDM)
+    (oV : onLine pV (.V c.1))
+    (oDP : onLine pDP (.DP (c.1 - c.2)))
+    (oDM : onLine pDM (.DM (c.1 + c.2))) : False := by
+  rcases hc with ⟨hc0, hc4⟩
+  rcases hV with ⟨hV2, hV3⟩
+  rcases hDP with ⟨hDP2, hDP3⟩
+  rcases hDM with ⟨hDM2, hDM3⟩
+  simp only [onLine] at oV oDP oDM
+  have hne2 : c.2 ≠ 2 := fun h => hnc ⟨h, by omega⟩
+  omega
+
+/-- Full 73-move empty-board `4 + [3,3]` fork (`75`-move unstoppable `BLACK WIN`) against
+    `r = 1.75 + BLK4` (`W175 = [0,175,306,536,938,1641]`, tie `deg`, `min (x,y)`):
+    - Moves 1–55: row-0 carpet (`x ∈ [30..84]`) generating `exact_free = 9` disjoint `[1,1]` cells.
+    - Moves 56–63: Black drops `S_8` at `x ∈ [130..141], y = 2` (all 8 ignored by White!).
+    - Move 64: pad stone `(200, 0)` (White eats the 9th dust cell `(84, 1)`).
+    - Moves 65–73: exact 9-move kill inside `[130..141] × {0..4}` (72/72 exact `mm = 0` verified
+      on unbounded `ℤ × {0..4}`). `73.B(137,4)` forces `73.W(134,1)` on `DP 133`, then
+      `74.B(138,3)` is a true `DOUBLE-4` on `V 138` and `DM 141`! -/
+def r175_win_B73 : List Cell :=
+  [(60,0),(64,0),(75,0),(79,0),(82,0),(56,0),(61,0),(50,0),(81,0),(77,0),(72,0),(70,0),
+   (49,0),(71,0),(44,0),(80,0),(55,0),(43,0),(37,0),(36,0),(39,0),(74,0),(42,0),(52,0),
+   (67,0),(78,0),(48,0),(46,0),(34,0),(33,0),(31,0),(45,0),(63,0),(66,0),(57,0),(58,0),
+   (40,0),(54,0),(32,0),(83,0),(65,0),(76,0),(35,0),(68,0),(84,0),(62,0),(51,0),(30,0),
+   (73,0),(41,0),(38,0),(47,0),(53,0),(69,0),(59,0),(130,2),(132,2),(133,2),(135,2),(136,2),
+   (138,2),(139,2),(141,2),(200,0),(133,0),(139,4),(136,4),(137,1),(140,1),(138,0),(136,3),
+   (138,1),(137,4)]
+def r175_win_W72 : List Cell :=
+  [(56,4),(60,4),(64,4),(75,4),(79,3),(82,3),(52,4),(46,4),(78,3),(81,4),(68,4),(72,2),
+   (50,1),(70,1),(71,4),(76,4),(58,3),(43,1),(40,3),(36,1),(37,1),(44,1),(39,3),(42,3),
+   (48,4),(64,3),(67,3),(47,1),(34,2),(33,1),(31,2),(35,4),(45,1),(47,2),(55,2),(54,4),
+   (37,3),(57,3),(60,3),(61,3),(63,2),(65,1),(32,3),(66,1),(83,1),(72,4),(51,3),(30,1),
+   (31,1),(37,4),(41,1),(44,3),(53,2),(49,2),(59,3),(62,3),(66,3),(69,3),(73,4),(74,1),
+   (76,2),(80,2),(82,1),(84,1),(132,1),(135,0),(133,1),(137,3),(140,3),(134,4),(136,0),(139,0)]
+
+theorem counterexample_r175_blk4_blackWin_75 (w73 : Cell) (hw : inStrip w73)
+    (hnb : w73 ∉ r175_win_B73) (hnw : w73 ∉ r175_win_W72) :
+    validGame r175_win_B73 r175_win_W72 = true ∧
+    (w73 ≠ (134, 1) →
+      liveOn (w73 :: r175_win_W72) (.DP 133) = true ∧
+      countOn ((134, 1) :: r175_win_B73) (.DP 133) = 5) ∧
+    (w73 = (134, 1) →
+      validGame ((138, 3) :: r175_win_B73) (w73 :: r175_win_W72) = true ∧
+      doubleFour ((138, 3) :: r175_win_B73) (w73 :: r175_win_W72) (.V 138) (.DM 141) (138, 4) (141, 0) = true) :=
+  forced_c4_double4_sound r175_win_B73 r175_win_W72 (.DP 133) (.V 138) (.DM 141) (134, 1) (138, 4) (141, 0) (138, 3)
+    (by decide) w73 hw hnb hnw
+
+/-- Exact 17-move `4 + [3,3]` fork (`19`-move unstoppable `BLACK WIN`) against
+    **`r = 2.20 + BLK4`** starting from `S_{12} ⊂ S_∞` (legally attachable with 0 leaks to the
+    85-stone row-0 carpet `L=85, seed=6` giving `exact_free=13`, 115 moves total from empty board). -/
+def r220_S12_B29 : List Cell :=
+  [(30,2),(32,2),(33,2),(35,2),(36,2),(38,2),(39,2),(41,2),(42,2),(44,2),(45,2),(47,2),
+   (32,4),(37,0),(37,1),(38,1),(37,3),(35,4),(39,0),(38,0),(42,4),(39,1),(44,3),(47,3),
+   (45,1),(46,3),(44,1),(43,4),(47,0)]
+def r220_S12_W16 : List Cell :=
+  [(31,3),(32,0),(36,0),(40,3),(37,4),(34,3),(36,3),(35,3),(38,4),(41,3),(40,0),(39,3),
+   (43,3),(45,4),(44,0),(42,3)]
+
+theorem counterexample_r220_S12_blackWin (w17 : Cell) (hw : inStrip w17)
+    (hnb : w17 ∉ r220_S12_B29) (hnw : w17 ∉ r220_S12_W16) :
+    validGame r220_S12_B29 r220_S12_W16 = true ∧
+    (w17 ≠ (46, 1) →
+      liveOn (w17 :: r220_S12_W16) (.DM 47) = true ∧
+      countOn ((46, 1) :: r220_S12_B29) (.DM 47) = 5) ∧
+    (w17 = (46, 1) →
+      validGame ((47, 4) :: r220_S12_B29) (w17 :: r220_S12_W16) = true ∧
+      doubleFour ((47, 4) :: r220_S12_B29) (w17 :: r220_S12_W16) (.V 47) (.DP 43) (47, 1) (43, 0) = true) :=
+  forced_c4_double4_sound r220_S12_B29 r220_S12_W16 (.DM 47) (.V 47) (.DP 43) (46, 1) (47, 1) (43, 0) (47, 4)
+    (by decide) w17 hw hnb hnw
+
+/-- Exact 16-move `4 + [3,3]` fork (`18`-move unstoppable `BLACK WIN`) against
+    **`psi2_deg + BLK4` (`r = ∞`)** starting from `S_{12} ⊂ S_∞` (legally attachable with 0 leaks
+    to the 85-stone row-0 carpet `L=85, seed=6` giving `exact_free=13`, 114 moves total from empty board). -/
+def psi2_S12_B28 : List Cell :=
+  [(30,2),(32,2),(33,2),(35,2),(36,2),(38,2),(39,2),(41,2),(42,2),(44,2),(45,2),(47,2),
+   (32,4),(39,0),(35,1),(37,3),(36,3),(37,4),(37,1),(39,1),(41,3),(46,1),(43,3),(45,3),
+   (46,2),(45,1),(43,1),(46,0)]
+def psi2_S12_W15 : List Cell :=
+  [(31,3),(32,0),(33,3),(38,4),(35,4),(34,1),(37,0),(36,4),(39,3),(38,0),(43,4),(41,0),
+   (44,4),(45,0),(44,0)]
+
+theorem counterexample_psi2_S12_blackWin (w16 : Cell) (hw : inStrip w16)
+    (hnb : w16 ∉ psi2_S12_B28) (hnw : w16 ∉ psi2_S12_W15) :
+    validGame psi2_S12_B28 psi2_S12_W15 = true ∧
+    (w16 ≠ (42, 4) →
+      liveOn (w16 :: psi2_S12_W15) (.DM 46) = true ∧
+      countOn ((42, 4) :: psi2_S12_B28) (.DM 46) = 5) ∧
+    (w16 = (42, 4) →
+      validGame ((46, 4) :: psi2_S12_B28) (w16 :: psi2_S12_W15) = true ∧
+      doubleFour ((46, 4) :: psi2_S12_B28) (w16 :: psi2_S12_W15) (.V 46) (.DP 42) (46, 3) (42, 0) = true) :=
+  forced_c4_double4_sound psi2_S12_B28 psi2_S12_W15 (.DM 46) (.V 46) (.DP 42) (42, 4) (46, 3) (42, 0) (46, 4)
+    (by decide) w16 hw hnb hnw
+
 end Strip5Theory
 end Wuziqi
